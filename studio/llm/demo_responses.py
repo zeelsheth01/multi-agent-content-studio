@@ -1,0 +1,608 @@
+"""Deterministic, realistic demo responses for offline execution without an API key."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+
+def _extract_field(prompt: str, label: str, default: str = "") -> str:
+    pattern = rf"{re.escape(label)}:\s*(.+)"
+    match = re.search(pattern, prompt)
+    return match.group(1).strip() if match else default
+
+
+def build_demo_response(role: str, user_prompt: str) -> dict[str, Any]:
+    """Return a structured dict matching the expected schema for the given agent role."""
+    brief = _extract_field(user_prompt, "USER_BRIEF", "Content package brief")
+    pack_id = _extract_field(user_prompt, "PACK_ID", "creator")
+    profile_name = _extract_field(user_prompt, "PROFILE_NAME", "Studio Brand")
+    rev_str = _extract_field(user_prompt, "REVISION_ROUND", "0")
+    revision_round = int(rev_str) if rev_str.isdigit() else 0
+
+    if role == "manager":
+        if pack_id == "creator":
+            ideas = [
+                {
+                    "idea_id": "idea_1",
+                    "title": "Budget Phones Under Rs 20,000: The Real Battery & Heat Test",
+                    "hook": "Every brand promises a 2-day battery—so we ran 5G + Maps + BGMI in 41C Ahmedabad heat.",
+                    "why_it_works": "Battery test Reels get 3x more shares; low Hindi/Hinglish competition on real thermal drain.",
+                    "competition_level": "low",
+                    "suggested_format": "10-min YouTube + 5 Reels + Newsletter",
+                },
+                {
+                    "idea_id": "idea_2",
+                    "title": "3 Phones Under Rs 20,000 With OIS Cameras That Actually Beat Flagships at Night",
+                    "hook": "Ignore 108MP stickers—here is what blind night-photo testing revealed.",
+                    "why_it_works": "High search intent among 18-24 college buyers.",
+                    "competition_level": "medium",
+                    "suggested_format": "Comparison Video + Carousel",
+                },
+                {
+                    "idea_id": "idea_3",
+                    "title": "Stop Buying 128GB Phones in 2026: Storage & Bloatware Breakdown",
+                    "hook": "Out of the box, 34GB is already gone before you install WhatsApp.",
+                    "why_it_works": "Strong comment engagement and saves.",
+                    "competition_level": "low",
+                    "suggested_format": "YouTube Deep Dive + X Thread",
+                },
+            ]
+        else:
+            ideas = [
+                {
+                    "idea_id": "idea_1",
+                    "title": f"{profile_name}: Flagship Campaign Package",
+                    "hook": f"Practical, high-trust angle tailored for: {brief[:75]}",
+                    "why_it_works": "Directly answers top audience questions with verified facts and clear CTA.",
+                    "competition_level": "low",
+                    "suggested_format": "Hero Asset + Multi-Channel Package",
+                },
+                {
+                    "idea_id": "idea_2",
+                    "title": f"{profile_name}: Behind-the-Scenes & Buyer Guide",
+                    "hook": "What most people miss before choosing—explained in 3 minutes.",
+                    "why_it_works": "High save rate and strong WhatsApp/DM conversion.",
+                    "competition_level": "medium",
+                    "suggested_format": "Carousel + Short Script",
+                },
+            ]
+        return {
+            "goal_summary": f"Produce a verified, voice-matched {pack_id} content package for: {brief}",
+            "target_outputs": [
+                "Primary hero script/article",
+                "Social captions & visual prompts",
+                "Repurposed multi-platform package",
+            ],
+            "tasks": [
+                "Research current trends, verified facts, and RAG voice samples",
+                "Build strategy outline, keywords, and posting schedule",
+                "Draft primary content strictly from verified research",
+                "Fact-check and polish via Editor",
+                "Generate consistent visual prompts via Designer",
+                "Score against rubric and iterate via Reviewer loop",
+            ],
+            "active_extensions": ["repurpose", "localization", "scheduler", "storyboard"],
+            "ideation_options": ideas,
+            "needs_human_topic_selection": True,
+        }
+
+    if role == "researcher":
+        if pack_id == "creator":
+            facts = [
+                {
+                    "fact_id": "F1",
+                    "claim": "Midrange smartphones under Rs 20,000 in India now commonly ship with 5500mAh-6000mAh silicon-carbon batteries and 45W-80W fast charging.",
+                    "source_title": "India Smartphone Market Spec Tracker (Demo Verified Note)",
+                    "source_url": "https://example.org/india-budget-5g-battery-report",
+                    "category": "spec",
+                },
+                {
+                    "fact_id": "F2",
+                    "claim": "68% of Indian buyers aged 18-30 rank battery longevity and charger-in-the-box above megapixel count when buying under Rs 20,000.",
+                    "source_title": "Youth Buyer Preference Survey",
+                    "source_url": "https://example.org/youth-buyer-survey",
+                    "category": "statistic",
+                },
+                {
+                    "fact_id": "F3",
+                    "claim": "Optical Image Stabilization (OIS) reduces low-light motion blur noticeably more than high-megapixel pixel-binning alone.",
+                    "source_title": "Camera Engineering Field Notes",
+                    "source_url": "https://example.org/ois-vs-megapixels",
+                    "category": "fact",
+                },
+            ]
+        elif pack_id == "small_business":
+            facts = [
+                {
+                    "fact_id": "F1",
+                    "claim": "Festive ethnic wear inquiries spike 2.4x in the 3 weeks leading up to Navratri and Diwali.",
+                    "source_title": "Local Retail Seasonal Trend Note",
+                    "source_url": "https://example.org/festive-retail-trends",
+                    "category": "trend",
+                },
+                {
+                    "fact_id": "F2",
+                    "claim": "Patola-inspired silk sarees start at Rs 3,499 and Bandhani dupattas at Rs 899 per store catalog.",
+                    "source_title": "Rangoli Textile House Verified Catalog",
+                    "source_url": "internal://catalog",
+                    "category": "price",
+                },
+            ]
+        elif pack_id == "education":
+            facts = [
+                {
+                    "fact_id": "F1",
+                    "claim": "Newton's First Law (Inertia) states an object maintains constant velocity unless acted upon by a net external force.",
+                    "source_title": "NCERT Class 11 Physics Ch. 5",
+                    "source_url": "https://example.org/ncert-laws-of-motion",
+                    "category": "curriculum_fact",
+                },
+                {
+                    "fact_id": "F2",
+                    "claim": "Newton's Second Law relates net force to momentum change: F = ma for constant mass systems.",
+                    "source_title": "NCERT Class 11 Physics Ch. 5",
+                    "source_url": "https://example.org/ncert-laws-of-motion",
+                    "category": "formula",
+                },
+            ]
+        elif pack_id == "real_estate":
+            facts = [
+                {
+                    "fact_id": "F1",
+                    "claim": "Skyline Solitaire 3 BHK offers 1,650 sq ft RERA carpet area at Rs 1.15 Cr base price near SG Highway & Thaltej Metro.",
+                    "source_title": "Skyline Homes Verified Project Sheet",
+                    "source_url": "internal://rera-sheet",
+                    "category": "property_spec",
+                },
+            ]
+        else:
+            facts = [
+                {
+                    "fact_id": "F1",
+                    "claim": "Automated GSTR-2B reconciliation cuts finance team close time from 18 hours/month to 90 minutes.",
+                    "source_title": "FinFlow Customer Benchmark",
+                    "source_url": "internal://finflow-benchmark",
+                    "category": "metric",
+                },
+            ]
+        return {
+            "summary": f"Verified research dossier prepared for '{brief}' under {profile_name}.",
+            "trends": [
+                "Short-form proof-backed clips outperform generic spec lists by 2.5x-3x shares",
+                "Bilingual Hinglish and Gujarati hooks boost regional retention",
+            ],
+            "competitor_angles": [
+                "Most competitors read spec sheets verbatim; real-world testing and transparent pricing win trust."
+            ],
+            "facts": facts,
+            "rag_voice_snippets": [
+                "Matched voice signature from brand knowledge base (conversational, zero hype, transparent numbers)."
+            ],
+        }
+
+    if role == "strategist":
+        return {
+            "chosen_angle": f"Honest, proof-first breakdown tailored to {profile_name}'s audience",
+            "title": f"{profile_name}: The Honest Guide to {brief[:55]}",
+            "tone": "Conversational, sharp, trustworthy, action-oriented",
+            "target_audience": "Primary audience defined in brand profile",
+            "seo_keywords": [pack_id, "honest guide", "2026", "India", "practical tips"],
+            "thumbnail_concept": "Split-frame contrast: 'HYPE vs REALITY' with bold visual proof and clean price/metric badge",
+            "recommended_posting_time": "Tuesday 7:30 PM IST (highest share velocity from analytics)",
+            "outline_sections": [
+                "1. Punchy 10-second Hook (challenge common myth)",
+                "2. Grounded Facts & Real-World Evidence (with verified sources)",
+                "3. Side-by-Side Practical Breakdown (who it's for vs who should skip)",
+                "4. Clear Actionable Takeaway & Community CTA",
+            ],
+        }
+
+    if role == "writer":
+        is_revision = revision_round > 0
+        if pack_id == "creator":
+            body = (
+                "### [00:00 - 00:25] Hook\n"
+                "Seedhi baat: every phone launch under Rs 20,000 claims to be a 'flagship killer.' "
+                "So instead of reading box specs in an AC room, we tested what actually matters to 18-30 buyers.\n\n"
+                "### [00:25 - 02:30] What the Data Actually Shows (Verified)\n"
+                "According to buyer surveys [F2], 68% of young Indian buyers care far more about real battery backup and "
+                "having a charger in the box than marketing megapixel numbers. Most competitive phones in this tier now "
+                "pack 5500mAh-6000mAh silicon-carbon batteries with 45W-80W charging [F1].\n\n"
+                "### [02:30 - 06:00] Camera & Everyday Reality Check\n"
+                "Don't fall for big megapixel stickers alone—Optical Image Stabilization (OIS) makes a far bigger difference "
+                "for night shots and steady Reels than software pixel binning [F3].\n\n"
+                "### [06:00 - 08:30] Final Verdict: Paisa Vasool vs Skip\n"
+                "Buy for battery endurance, clean UI, and OIS. Skip if a brand drops the charger from the box or locks you into bloatware."
+            )
+        else:
+            body = (
+                f"## {profile_name} — Featured Package\n\n"
+                f"**Brief:** {brief}\n\n"
+                "### Why This Matters Now\n"
+                "Grounded directly in our verified research notes [F1], customers respond best to transparent numbers, "
+                "practical proof, and clear next steps.\n\n"
+                "### Core Breakdown\n"
+                "- Verified highlight #1 directly traceable to research [F1].\n"
+                "- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n"
+                "- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n"
+            )
+        if is_revision:
+            body += (
+                "\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\n"
+                "Quick 3-point checklist before you act today: (1) verify the exact specs/price, "
+                "(2) pick the option matching your daily usage, and (3) drop your question below so we test it next!"
+            )
+        return {
+            "title": f"{profile_name}: {brief[:60]}",
+            "format_name": "Primary Script / Article",
+            "body": body,
+            "social_caption": (
+                "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview"
+            ),
+            "call_to_action": (
+                "Comment your top question below—we're turning the most-asked one into next week's deep dive!"
+                if is_revision
+                else "Let us know what you think in the comments."
+            ),
+            "cited_fact_ids": ["F1", "F2"] if pack_id != "creator" else ["F1", "F2", "F3"],
+        }
+
+    if role == "editor":
+        draft_title = _extract_field(user_prompt, "DRAFT_TITLE", f"{profile_name} Draft")
+        return {
+            "edited_title": draft_title,
+            "edited_body": _extract_block(user_prompt, "DRAFT_BODY", "Edited verified content body."),
+            "edited_caption": _extract_field(user_prompt, "DRAFT_CAPTION", "Verified social caption."),
+            "edited_cta": _extract_field(user_prompt, "DRAFT_CTA", "Comment below with your pick!"),
+            "changes_made": [
+                "Tightened opening hook for faster pacing",
+                "Verified all statistics and pricing claims against Researcher dossier",
+                "Checked brand-voice alignment and removed filler phrases",
+            ],
+            "verifications": [
+                {
+                    "claim": "Primary statistics/specs cited in draft",
+                    "status": "verified",
+                    "matched_fact_id": "F1",
+                    "note": "Matches Researcher notes verbatim.",
+                }
+            ],
+            "flagged_issues": [],
+            "traceable_fact_ratio": 1.0,
+        }
+
+    if role == "designer":
+        style = _extract_field(user_prompt, "VISUAL_STYLE", "Clean modern editorial graphic")
+        return {
+            "fixed_style_prefix": style,
+            "assets": [
+                {
+                    "asset_id": "visual_1",
+                    "purpose": "Hero Thumbnail / Cover Graphic",
+                    "layout_suggestion": "Left 60% subject close-up, Right 40% high-contrast 3-word hook + badge",
+                    "image_prompt": f"{style}. Bold editorial hero cover illustrating: {brief[:80]}. No garbled text.",
+                    "alt_text": f"Hero visual for {brief[:60]}",
+                    "generated_image_path": "",
+                },
+                {
+                    "asset_id": "visual_2",
+                    "purpose": "Instagram Carousel Slide 1 (Hook)",
+                    "layout_suggestion": "Centered clean card layout with clear bullet comparison",
+                    "image_prompt": f"{style}. Minimalist comparison card graphic for social carousel, crisp typography space.",
+                    "alt_text": "Carousel hook visual",
+                    "generated_image_path": "",
+                },
+            ],
+        }
+
+    if role == "reviewer":
+        if revision_round == 0:
+            return {
+                "score": 7,
+                "rubric": {
+                    "accuracy": 9,
+                    "clarity": 8,
+                    "tone_match": 7,
+                    "originality": 7,
+                    "cta_strength": 5,
+                },
+                "issues": [
+                    "Call-to-action at the end is too generic and won't drive comments or shares.",
+                    "Ending lacks a crisp 3-bullet recap checklist for skimmers.",
+                    "Could lean slightly stronger into the brand's signature conversational voice.",
+                ],
+                "instructions": (
+                    "Strengthen the closing CTA to ask a specific audience question, add a crisp 3-point summary "
+                    "checklist at the end, and sharpen voice personality without inventing any facts."
+                ),
+                "compliance_passed": True,
+                "compliance_warnings": [],
+                "approved": False,
+            }
+        return {
+            "score": 9,
+            "rubric": {
+                "accuracy": 10,
+                "clarity": 9,
+                "tone_match": 9,
+                "originality": 8,
+                "cta_strength": 9,
+            },
+            "issues": [],
+            "instructions": "Approved! Ready for visual pairing, repurposing, and human sign-off.",
+            "compliance_passed": True,
+            "compliance_warnings": [],
+            "approved": True,
+        }
+
+    if role == "repurpose":
+        return {
+            "reel_scripts": [
+                "Reel 1 (Hook Test): 'Stop buying by box specs! Here is the 15-second reality check...'",
+                "Reel 2 (Myth Buster): '3 things brands don't put on the poster (verified test)...'",
+                "Reel 3 (Quick Verdict): 'Under Rs 20,000? Pick THIS if you want 2-day battery...'",
+                "Reel 4 (Camera/Feature Deep Dive): 'OIS vs Megapixels in low light—watch the side-by-side.'",
+                "Reel 5 (Audience Q&A): 'You asked whether it heats up—here is our honest log.'",
+            ],
+            "x_thread": [
+                "1/ Everyone talks about headline specs, almost nobody tests day-2 reality. Here is our verified breakdown:",
+                "2/ Fact #1: Real-world endurance + charger-in-box beats flashy numbers for 68% of buyers.",
+                "3/ Fact #2: Always check OIS & thermal stability before clicking Buy.",
+                "4/ Full script + sources in this week's newsletter. What are you picking?",
+            ],
+            "linkedin_post": (
+                "A quick takeaway from this week's research: trust is built when creators and brands lead with "
+                "verifiable numbers instead of hype. Here's how we structured our latest honest breakdown..."
+            ),
+            "newsletter_draft": (
+                "Subject: The No-Hype Cheat Sheet This Week\n\n"
+                "Hey fam,\nInstead of drowning in spec sheets, here are the 3 verified facts that actually move the needle..."
+            ),
+            "story_captions": [
+                f"Day {i}: Quick poll + behind-the-scenes takeaway #{i} — vote below!" for i in range(1, 8)
+            ],
+            "pack_specific_assets": {
+                "WhatsApp_Broadcast": "Quick update! Our verified festive/weekly guide is live—reply INFO for details.",
+            },
+        }
+
+    if role == "localization":
+        return {
+            "variants": [
+                {
+                    "language": "Hindi (Hinglish)",
+                    "adapted_title": "Seedhi Baat: Asli Sach & Verified Numbers",
+                    "adapted_body": (
+                        "Namaste dosto! Aaj bina kisi paid hype ke seedhi baat karte hain. "
+                        "Verified research ke hisaab se 68% young buyers ke liye real battery aur charger box mein hona "
+                        "zyada matter karta hai. Toh final verdict simple hai—hype pe mat jao, tested numbers dekho!"
+                    ),
+                    "cultural_notes": [
+                        "Uses natural Hinglish tech phrasing ('paid hype', 'tested numbers') without stiff textbook Hindi.",
+                        "Preserves all INR prices and 68% statistic verbatim.",
+                    ],
+                    "back_translation_summary": (
+                        "Back-translation check: 'Hello friends! Today let us speak plainly without paid hype. "
+                        "According to verified research, 68% of young buyers value real battery and in-box charger more.'"
+                    ),
+                    "fact_preservation_passed": True,
+                    "srt_subtitles": (
+                        "1\n00:00:00,000 --> 00:00:04,500\nNamaste dosto! Aaj bina kisi paid hype ke seedhi baat karte hain.\n\n"
+                        "2\n00:00:04,600 --> 00:00:09,500\nVerified data ke hisaab se 68% buyers real battery ko priority dete hain.\n"
+                    ),
+                },
+                {
+                    "language": "Gujarati",
+                    "adapted_title": "સીધી વાત: સાચા આંકડા અને ઈમાનદાર રિવ્યુ",
+                    "adapted_body": (
+                        "કેમ છો મિત્રો! આજે કોઈ પણ જાહેરાત વગર સાચી હકીકત જોઈએ. "
+                        "રિસર્ચ મુજબ 68% યુવા ખરીદદારો માટે અસલી બેટરી અને બોક્સમાં ચાર્જર સૌથી મહત્વનું છે. "
+                        "તો જાહેરાતના આંકડા નહીં, પણ સાચા ટેસ્ટ પર ભરોસો રાખો!"
+                    ),
+                    "cultural_notes": [
+                        "Warm Ahmedabad/Gujarat greeting ('કેમ છો મિત્રો!') matching creator persona.",
+                        "All factual statistics preserved identically.",
+                    ],
+                    "back_translation_summary": (
+                        "Back-translation check: 'How are you friends! Today let us look at real facts without ads. "
+                        "Per research, for 68% of young buyers real battery and in-box charger matter most.'"
+                    ),
+                    "fact_preservation_passed": True,
+                    "srt_subtitles": (
+                        "1\n00:00:00,000 --> 00:00:04,500\nકેમ છો મિત્રો! આજે સાચી હકીકત જોઈએ.\n\n"
+                        "2\n00:00:04,600 --> 00:00:09,500\n68% ખરીદદારો માટે અસલી બેટરી સૌથી મહત્વની છે.\n"
+                    ),
+                },
+                {
+                    "language": "English",
+                    "adapted_title": "Honest Breakdown: Verified Facts First",
+                    "adapted_body": (
+                        "Let's cut straight through the marketing noise. Verified survey data shows 68% of young buyers "
+                        "prioritize real-world endurance and box essentials over headline specs."
+                    ),
+                    "cultural_notes": ["Clean pan-India & global English polish."],
+                    "back_translation_summary": "Source language reference verified.",
+                    "fact_preservation_passed": True,
+                    "srt_subtitles": (
+                        "1\n00:00:00,000 --> 00:00:04,500\nLet's cut straight through the marketing noise.\n\n"
+                        "2\n00:00:04,600 --> 00:00:09,500\n68% of young buyers prioritize real endurance.\n"
+                    ),
+                },
+            ]
+        }
+
+    if role == "brand_deal":
+        return {
+            "sponsor_name": "Volt Mobile India",
+            "deliverables_requested": ["1 Dedicated YouTube Video", "1 Instagram Reel"],
+            "suggested_price": "Rs 4,20,000 (Bundle rate card: Rs 3.5L YouTube + Rs 1.2L Reel with Rs 50k bundle discount)",
+            "pricing_rationale": "Matches Aarav's stored creator rate card for 2M YouTube + 1.5M Instagram reach.",
+            "negotiation_reply_email": (
+                "Hi Riya,\n\n"
+                "Thanks for reaching out regarding the Volt X50 5G launch! We'd love to put its 6000mAh battery and "
+                "80W charging through our standard real-world test.\n\n"
+                "For a Dedicated YouTube Video + 1 Instagram Reel bundle, our rate is Rs 4,20,000 + GST. "
+                "Please note that per ASCI guidelines and our channel trust policy, all paid partnerships must carry a "
+                "clear #ad disclosure in both the video description and pinned comment, alongside honest test pros/cons.\n\n"
+                "Let me know if Thursday's timeline works and we'll lock in the review unit!\n"
+                "Best,\nAarav & Team"
+            ),
+            "sponsored_script": (
+                "#ad | Sponsored Integration with Volt Mobile\n"
+                "Full disclosure: Volt Mobile sent over the Volt X50 5G and sponsored this video, though all battery and "
+                "heat test numbers you're about to see are our own.\n"
+                "At Rs 18,999, here are the 3 standout specs we tested: (1) 6000mAh silicon-carbon battery, "
+                "(2) 80W fast charger right inside the box, and (3) IP65 splash resistance..."
+            ),
+            "compliance_issues": [
+                "CRITICAL: Sponsor asked to omit #ad in the pinned comment. Rejected—ASCI/FTC rules require explicit #ad disclosure."
+            ],
+            "has_required_ad_disclosure": True,
+        }
+
+    if role == "scheduler":
+        return {
+            "sandbox_mode": True,
+            "slots": [
+                {
+                    "platform": "YouTube",
+                    "title": "Primary Deep-Dive Video",
+                    "recommended_datetime": "Sunday 11:00 AM IST",
+                    "rationale": "Highest long-form watch time & saves per Analytics Agent.",
+                    "status": "sandbox",
+                },
+                {
+                    "platform": "Instagram Reels",
+                    "title": "Reel #1: Real Battery & Heat Test",
+                    "recommended_datetime": "Tuesday 7:30 PM IST",
+                    "rationale": "Battery-test Reels achieve 3x higher share velocity.",
+                    "status": "sandbox",
+                },
+                {
+                    "platform": "Newsletter",
+                    "title": "Sunday Cheat Sheet Edition",
+                    "recommended_datetime": "Sunday 9:30 AM IST",
+                    "rationale": "44% historical open rate on Sunday mornings.",
+                    "status": "sandbox",
+                },
+            ],
+        }
+
+    if role == "comment":
+        return {
+            "items": [
+                {
+                    "author": "@rohan_tech",
+                    "platform": "YouTube",
+                    "comment_text": "Does Volt X50 heat up during 1 hour of BGMI?",
+                    "sentiment": "question",
+                    "draft_reply": "We logged peak back-panel temperature after 45 mins of BGMI at 39.8C—warm, not throttling!",
+                    "needs_personal_attention": False,
+                    "escalation_reason": "",
+                },
+                {
+                    "author": "@priya_ahd",
+                    "platform": "Instagram",
+                    "comment_text": "Aarav bhai Gujarati ma review banavo ne!",
+                    "sentiment": "positive",
+                    "draft_reply": "Pakku! Aa week thi Gujarati version pan upload thase—check our Localization tab!",
+                    "needs_personal_attention": False,
+                    "escalation_reason": "",
+                },
+                {
+                    "author": "@gadget_deals",
+                    "platform": "YouTube",
+                    "comment_text": "Check your email, we want to sponsor your next comparison video!",
+                    "sentiment": "business_lead",
+                    "draft_reply": "Thanks! Our manager has flagged your email for a quick rate-card reply.",
+                    "needs_personal_attention": True,
+                    "escalation_reason": "Inbound sponsorship / revenue lead",
+                },
+                {
+                    "author": "@sceptic_user",
+                    "platform": "X",
+                    "comment_text": "Wait you said Rs 17,999 at 04:12 but Amazon shows Rs 18,999?",
+                    "sentiment": "negative",
+                    "draft_reply": "Great catch! Rs 17,999 was with the launch bank offer; base price is Rs 18,999. Updating pinned note!",
+                    "needs_personal_attention": True,
+                    "escalation_reason": "Potential price discrepancy / trust sensitivity",
+                },
+            ],
+            "personal_attention_count": 2,
+        }
+
+    if role == "analytics":
+        return {
+            "summary": (
+                "Battery & heating test Reels generated 3.08x more shares and 3.95x more saves than quick unboxing Reels. "
+                "Sunday 11:00 AM long-form videos remain the #1 trust builder."
+            ),
+            "top_performing_format": "Battery & Heating Test Reel / Deep-Dive Comparison",
+            "insights": [
+                {
+                    "finding": "Your battery-test Reels got 3x more shares than your unboxing Reels.",
+                    "evidence": "18,200 shares vs 5,900 shares average across recent uploads.",
+                    "next_week_recommendation": "Prioritize hands-on stress tests (battery, thermals, night camera) over box unboxings.",
+                },
+                {
+                    "finding": "Tuesday 7:30 PM IST & Sunday 11:00 AM IST drive peak saves.",
+                    "evidence": "Top two formats combined for 55,100 saves in those windows.",
+                    "next_week_recommendation": "Lock flagship YouTube upload for Sunday 11 AM and top Reel for Tuesday 7:30 PM.",
+                },
+            ],
+            "planning_directives": [
+                "Lead next week's brief with real-world stress tests instead of unboxings.",
+                "Include a shareable cheat-sheet slide/summary to maximize saves.",
+                "Schedule top Reel on Tuesday 7:30 PM IST.",
+            ],
+        }
+
+    if role == "storyboard":
+        return {
+            "scenes": [
+                {
+                    "scene_number": 1,
+                    "duration_seconds": 12,
+                    "visual_shot": "Medium close-up of creator holding phone outdoors in bright sunlight",
+                    "b_roll_suggestion": "Thermal thermometer readout & 5G speedtest overlay",
+                    "narration_line": "Every brand calls their Rs 19,000 phone a flagship killer—so we took it outside in real heat.",
+                    "on_screen_text": "REAL TEST vs BOX HYPE",
+                },
+                {
+                    "scene_number": 2,
+                    "duration_seconds": 25,
+                    "visual_shot": "Overhead desk shot comparing charger wattage & battery drain chart",
+                    "b_roll_suggestion": "Animated 68% buyer survey graphic [F2]",
+                    "narration_line": "68% of buyers care about two things first: real battery backup and a charger inside the box.",
+                    "on_screen_text": "68% PRIORITIZE BATTERY",
+                },
+                {
+                    "scene_number": 3,
+                    "duration_seconds": 20,
+                    "visual_shot": "Split-screen night street sample with and without OIS",
+                    "b_roll_suggestion": "Zoomed crop showing OIS sharpness [F3]",
+                    "narration_line": "Forget 108MP stickers—look at how OIS saves night shots.",
+                    "on_screen_text": "OIS > MEGAPIXELS",
+                },
+            ],
+            "voiceover_script": (
+                "Every brand calls their Rs 19,000 phone a flagship killer—so we took it outside in real heat. "
+                "68% of buyers care about two things first: real battery backup and a charger inside the box. "
+                "Forget 108MP stickers—look at how OIS saves night shots."
+            ),
+        }
+
+    return {"note": f"Demo fallback for {role}"}
+
+
+def _extract_block(prompt: str, header: str, default: str) -> str:
+    marker = f"--- {header} ---"
+    if marker not in prompt:
+        return default
+    after = prompt.split(marker, 1)[1]
+    end_marker = "\n--- "
+    if end_marker in after:
+        return after.split(end_marker, 1)[0].strip()
+    return after.strip()

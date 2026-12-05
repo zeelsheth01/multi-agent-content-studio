@@ -1,0 +1,207 @@
+"""LangGraph StateGraph implementing the bounded self-correction loop and human checkpoints."""
+
+from __future__ import annotations
+
+import time
+import uuid
+from typing import Any, Literal
+
+from langgraph.graph import END, START, StateGraph
+
+from studio.agents.core import (
+    designer_node,
+    editor_node,
+    manager_node,
+    publisher_node,
+    researcher_node,
+    reviewer_node,
+    strategist_node,
+    writer_node,
+)
+from studio.config import StudioSettings
+from studio.llm.client import StudioLLMClient
+from studio.metrics import append_audit_entry, record_run_metric
+from studio.schemas import AuditEntry, PackId, RunMetric, StudioState
+
+
+def build_studio_graph(settings: StudioSettings):
+    """Compile the LangGraph workflow connecting all 8 core agents with the Reviewer loop."""
+    llm = StudioLLMClient(settings)
+    graph = StateGraph(StudioState)
+
+    graph.add_node("manager", lambda s: manager_node(s, llm))
+    graph.add_node("researcher", lambda s: researcher_node(s, llm, settings))
+    graph.add_node("strategist", lambda s: strategist_node(s, llm))
+    graph.add_node("writer", lambda s: writer_node(s, llm))
+    graph.add_node("editor", lambda s: editor_node(s, llm))
+    graph.add_node("reviewer", lambda s: reviewer_node(s, llm))
+    graph.add_node("designer", lambda s: designer_node(s, llm))
+    graph.add_node("publisher", publisher_node)
+
+    def entry_router(state: StudioState) -> Literal["manager", "researcher"]:
+        # Resume directly at Researcher after human topic selection
+        if state.get("manager_plan") and state.get("selected_idea_id"):
+            return "researcher"
+        return "manager"
+
+    def after_manager_router(state: StudioState) -> Literal["researcher", "__end__"]:
+        if state.get("checkpoint_stage") == "awaiting_topic_approval":
+            return "__end__"
+        return "researcher"
+
+    def after_reviewer_router(state: StudioState) -> Literal["writer", "designer"]:
+        reviewer = state.get("reviewer_result") or {}
+        approved = bool(reviewer.get("approved", False))
+        rev_round = int(state.get("revision_round", 0))
+        max_rev = int(state.get("max_revisions", settings.max_revision_rounds))
+        tokens_used = int(state.get("tokens_used", 0))
+        token_budget = int(state.get("token_budget", settings.token_budget))
+
+        if not approved and rev_round < max_rev and tokens_used < token_budget:
+            return "writer"
+        return "designer"
+
+    graph.add_conditional_edges(
+        START,
+        entry_router,
+        {"manager": "manager", "researcher": "researcher"},
+    )
+    graph.add_conditional_edges(
+        "manager",
+        after_manager_router,
+        {"researcher": "researcher", "__end__": END},
+    )
+    graph.add_edge("researcher", "strategist")
+    graph.add_edge("strategist", "writer")
+    graph.add_edge("writer", "editor")
+    graph.add_edge("editor", "reviewer")
+    graph.add_conditional_edges(
+        "reviewer",
+        after_reviewer_router,
+        {"writer": "writer", "designer": "designer"},
+    )
+    graph.add_edge("designer", "publisher")
+    graph.add_edge("publisher", END)
+
+    return graph.compile()
+
+
+def create_initial_state(
+    *,
+    brief: str,
+    pack_id: PackId,
+    profile_id: str,
+    settings: StudioSettings,
+    analytics_context: list[str] | None = None,
+    require_human_checkpoints: bool = True,
+) -> StudioState:
+    """Build initial shared StudioState for a new content package run."""
+    run_id = f"run_{uuid.uuid4().hex[:8]}"
+    return StudioState(
+        run_id=run_id,
+        brief=brief,
+        pack_id=pack_id,
+        profile_id=profile_id,
+        selected_idea_id="",
+        analytics_context=analytics_context or [],
+        require_human_checkpoints=require_human_checkpoints,
+        checkpoint_stage="",
+        max_revisions=settings.max_revision_rounds,
+        pass_threshold=settings.review_pass_threshold,
+        token_budget=settings.token_budget,
+        tokens_used=0,
+        revision_round=0,
+        score_history=[],
+        agent_logs=[],
+    )
+
+
+def _persist_run_telemetry(final_state: StudioState, settings: StudioSettings, elapsed: float) -> None:
+    scores = final_state.get("score_history") or [0]
+    fact_report = final_state.get("fact_check_report") or {}
+    tokens = int(final_state.get("tokens_used", 0))
+    # Approximate blended Gemini Flash cost (~$0.35 per 1M tokens)
+    est_cost = round((tokens / 1_000_000) * 0.35, 5)
+    metric = RunMetric(
+        run_id=final_state["run_id"],
+        pack_id=final_state["pack_id"],
+        profile_id=final_state["profile_id"],
+        brief=final_state["brief"],
+        mode="demo" if settings.use_demo_mode() else "gemini",
+        revision_rounds=len(scores),
+        initial_score=int(scores[0]),
+        final_score=int(scores[-1]),
+        traceable_fact_ratio=float(fact_report.get("traceable_fact_ratio", 1.0)),
+        estimated_tokens=tokens,
+        estimated_cost_usd=est_cost,
+        duration_seconds=round(elapsed, 2),
+        human_approved=not bool(final_state.get("require_human_checkpoints", True)),
+    )
+    record_run_metric(metric)
+    append_audit_entry(
+        AuditEntry(
+            run_id=final_state["run_id"],
+            pack_id=final_state["pack_id"],
+            profile_id=final_state["profile_id"],
+            actor="studio_graph",
+            action="core_pipeline_finished",
+            details=f"Score {metric.initial_score} -> {metric.final_score} in {metric.revision_rounds} round(s).",
+        )
+    )
+
+
+def run_core_ideation(
+    *,
+    brief: str,
+    pack_id: PackId,
+    profile_id: str,
+    settings: StudioSettings,
+    analytics_context: list[str] | None = None,
+    require_human_checkpoints: bool = True,
+) -> StudioState:
+    """Run Manager ideation (stops for topic approval if checkpoints enabled, else runs full graph)."""
+    t0 = time.perf_counter()
+    app = build_studio_graph(settings)
+    init_state = create_initial_state(
+        brief=brief,
+        pack_id=pack_id,
+        profile_id=profile_id,
+        settings=settings,
+        analytics_context=analytics_context,
+        require_human_checkpoints=require_human_checkpoints,
+    )
+    out: StudioState = app.invoke(init_state)
+    if out.get("checkpoint_stage") != "awaiting_topic_approval":
+        _persist_run_telemetry(out, settings, time.perf_counter() - t0)
+    return out
+
+
+def run_core_production(
+    state: StudioState,
+    selected_idea_id: str,
+    settings: StudioSettings,
+) -> StudioState:
+    """Resume from Manager checkpoint with human-approved topic idea through Publisher."""
+    t0 = time.perf_counter()
+    resumed: StudioState = dict(state)  # type: ignore[assignment]
+    resumed["selected_idea_id"] = selected_idea_id
+    resumed["checkpoint_stage"] = "running_pipeline"
+    logs = list(resumed.get("agent_logs") or [])
+    logs.append(f"Human Checkpoint: Approved topic '{selected_idea_id}'.")
+    resumed["agent_logs"] = logs
+
+    append_audit_entry(
+        AuditEntry(
+            run_id=resumed["run_id"],
+            pack_id=resumed["pack_id"],
+            profile_id=resumed["profile_id"],
+            actor="human_user",
+            action="topic_approved",
+            details=f"Selected topic idea {selected_idea_id}.",
+        )
+    )
+
+    app = build_studio_graph(settings)
+    out: StudioState = app.invoke(resumed)
+    _persist_run_telemetry(out, settings, time.perf_counter() - t0)
+    return out
