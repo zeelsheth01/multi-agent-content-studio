@@ -301,6 +301,10 @@ def run_eval_suite(
     write_blind_sheet: bool = False,
     blind_sheet_path: Path = BLIND_SHEET_PATH,
     blind_key_path: Path = BLIND_KEY_PATH,
+    pace_seconds: float | None = None,
+    max_cost_usd: float = 0.60,
+    resume: bool = False,
+    checkpoint_path: Path | None = None,
 ) -> tuple[Path, Path, list[dict[str, Any]]]:
     """Run (a) single_pass and (b) full_loop across briefs and write CSV + Markdown summary."""
     normalized_mode = mode.strip().lower()
@@ -326,15 +330,34 @@ def run_eval_suite(
     reviewer_model = "mock" if normalized_mode == "demo" else (base_settings.reviewer_model or base_settings.gemini_model)
     embed_model = "mock_tfidf" if normalized_mode == "demo" else base_settings.gemini_embed_model
 
+    effective_pace = (
+        pace_seconds
+        if pace_seconds is not None
+        else (6.5 if normalized_mode == "live" else 0.0)
+    )
+    cp_file = checkpoint_path or (results_dir / f"{mode_label}_checkpoint.json")
+
     rows: list[dict[str, Any]] = []
     blind_artifacts: list[dict[str, Any]] = []
+    completed_keys: set[tuple[str, str]] = set()
+    if resume and cp_file.exists():
+        cp_data = json.loads(cp_file.read_text(encoding="utf-8"))
+        rows = list(cp_data.get("rows") or [])
+        blind_artifacts = list(cp_data.get("blind_artifacts") or [])
+        completed_keys = {(str(r["brief_id"]), str(r["config"])) for r in rows}
+
     configs = [("single_pass", 0), ("full_loop", 3)]
+    csv_path = results_dir / f"{mode_label}_empty.csv"
+    md_path = results_dir / f"{mode_label}_empty_summary.md"
 
     try:
         for item in briefs:
             pack_id: PackId = item["pack_id"]
             profile_id = item["profile_id"]
             for config_name, max_rev in configs:
+                if (item["brief_id"], config_name) in completed_keys:
+                    continue
+
                 run_settings = StudioSettings(
                     gemini_api_key="" if normalized_mode == "demo" else base_settings.gemini_api_key,
                     gemini_model=base_settings.gemini_model,
@@ -345,6 +368,9 @@ def run_eval_suite(
                     demo_mode=(normalized_mode == "demo"),
                     max_output_tokens=base_settings.max_output_tokens,
                     thinking_level=base_settings.thinking_level,
+                    llm_max_retries=4 if normalized_mode == "live" else base_settings.llm_max_retries,
+                    llm_retry_base_delay=15.0 if normalized_mode == "live" else base_settings.llm_retry_base_delay,
+                    call_pace_seconds=effective_pace,
                     max_revision_rounds=max_rev,
                     review_pass_threshold=8,
                     token_budget=base_settings.token_budget,
@@ -400,6 +426,17 @@ def run_eval_suite(
                         "facts": research.get("facts", []),
                     }
                 )
+                completed_keys.add((item["brief_id"], config_name))
+                cp_file.write_text(
+                    json.dumps({"rows": rows, "blind_artifacts": blind_artifacts}, indent=2),
+                    encoding="utf-8",
+                )
+
+                running_cost = round(sum(float(r.get("cost_usd", 0.0)) for r in rows), 6)
+                if normalized_mode == "live" and max_cost_usd > 0 and running_cost > max_cost_usd:
+                    raise RuntimeError(
+                        f"Stopped live evaluation: running cost ${running_cost:.4f} exceeded cap ${max_cost_usd:.2f}."
+                    )
     finally:
         if rows:
             ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
@@ -446,6 +483,9 @@ def main() -> None:
     parser.add_argument("--brief-ids", type=str, default="", help="Comma-separated brief_ids to run.")
     parser.add_argument("--estimate-only", action="store_true", help="Print expected + worst-case estimate only.")
     parser.add_argument("--blind-sheet", action="store_true", help="Generate blind rating_sheet.md + rating_key.json.")
+    parser.add_argument("--pace-seconds", type=float, default=None, help="Seconds to wait between live LLM calls.")
+    parser.add_argument("--max-cost-usd", type=float, default=0.60, help="Abort live run if cost exceeds cap.")
+    parser.add_argument("--resume", action="store_true", help="Resume from saved checkpoint without repeating runs.")
     parser.add_argument("--write-main", action="store_true", help="Update main live table (only in --mode live).")
     args = parser.parse_args()
 
@@ -463,6 +503,9 @@ def main() -> None:
         brief_ids=ids,
         write_main_table=args.write_main,
         write_blind_sheet=args.blind_sheet,
+        pace_seconds=args.pace_seconds,
+        max_cost_usd=args.max_cost_usd,
+        resume=args.resume,
     )
     print(f"Wrote {len(rows)} eval rows to {csv_path}")
     print(f"Wrote summary to {md_path}")

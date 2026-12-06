@@ -225,6 +225,10 @@ class GeminiProvider(LLMProvider):
             config_kwargs["tools"] = [{"google_search": {}}]
 
         grounding_dropped = False
+        pace = max(0.0, float(getattr(self.settings, "call_pace_seconds", 0.0)))
+        if pace > 0.0:
+            effective_pace = pace * 2.0 if model_name == self.settings.reviewer_model else pace
+            self._sleep(effective_pace)
         try:
             response, retries = self._call_with_retry(
                 lambda: self._client.models.generate_content(

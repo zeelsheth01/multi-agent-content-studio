@@ -73,6 +73,7 @@ class StudioSettings:
     llm_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT_SECONDS", "30.0")))
     llm_max_retries: int = field(default_factory=lambda: int(os.getenv("LLM_MAX_RETRIES", "3")))
     llm_retry_base_delay: float = field(default_factory=lambda: float(os.getenv("LLM_RETRY_BASE_DELAY", "1.0")))
+    call_pace_seconds: float = field(default_factory=lambda: float(os.getenv("CALL_PACE_SECONDS", "0.0")))
     max_output_tokens: int = field(default_factory=lambda: int(os.getenv("MAX_OUTPUT_TOKENS", "2048")))
     thinking_level: str = field(default_factory=lambda: os.getenv("THINKING_LEVEL", "LOW").strip().upper())
     tavily_api_key: str = field(default_factory=lambda: os.getenv("TAVILY_API_KEY", "").strip())

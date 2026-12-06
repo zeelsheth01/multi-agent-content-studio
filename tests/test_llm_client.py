@@ -203,3 +203,37 @@ def test_custom_llm_provider_selectable_by_config() -> None:
     )
     assert res.title == "FromSecond"
     assert tok == 42
+
+
+def test_gemini_provider_paces_calls_for_rate_limits() -> None:
+    sleep_delays: list[float] = []
+
+    class FakeModels:
+        def generate_content(self, **_kwargs):
+            return _fake_response('{"title": "Paced", "score": 9}', total_tokens=100)
+
+    settings = StudioSettings(
+        gemini_api_key="dummy-key",
+        gemini_model="gemini-3.5-flash-lite",
+        reviewer_model="gemini-4-hydrogen",
+        call_pace_seconds=5.0,
+    )
+    provider = GeminiProvider(
+        settings,
+        genai_client=SimpleNamespace(models=FakeModels()),
+        sleep_fn=sleep_delays.append,
+    )
+    provider.generate_structured(
+        role="writer",
+        system_prompt="s",
+        user_prompt="u",
+        response_model=_MiniSchema,
+    )
+    provider.generate_structured(
+        role="reviewer",
+        system_prompt="s",
+        user_prompt="u",
+        response_model=_MiniSchema,
+        model_override="gemini-4-hydrogen",
+    )
+    assert sleep_delays == [5.0, 10.0]

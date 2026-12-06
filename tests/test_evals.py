@@ -91,3 +91,26 @@ def test_eval_reproducibility_metadata_blind_sheet_and_worst_case_estimate(tmp_p
     est = estimate_live_budget(3, StudioSettings())
     assert est["worst_case"]["estimated_cost_usd"] > est["expected"]["estimated_cost_usd"]
     assert est["max_output_tokens_cap"] == 2048
+
+
+def test_eval_suite_incremental_checkpoint_and_resume(tmp_path: Path) -> None:
+    cp_file = tmp_path / "cp.json"
+    # First run 1 brief -> writes 2 rows to checkpoint
+    run_eval_suite(
+        mode="demo",
+        results_dir=tmp_path,
+        brief_ids=["cr_01_en"],
+        checkpoint_path=cp_file,
+    )
+    assert cp_file.exists()
+
+    # Resume with 2 briefs -> cr_01_en skipped, only ed_02_hinglish executed -> total 4 rows
+    _csv, _md, rows = run_eval_suite(
+        mode="demo",
+        results_dir=tmp_path,
+        brief_ids=["cr_01_en", "ed_02_hinglish"],
+        resume=True,
+        checkpoint_path=cp_file,
+    )
+    assert len(rows) == 4
+    assert [r["brief_id"] for r in rows] == ["cr_01_en", "cr_01_en", "ed_02_hinglish", "ed_02_hinglish"]
