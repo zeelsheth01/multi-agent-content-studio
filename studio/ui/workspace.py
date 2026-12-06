@@ -243,7 +243,9 @@ def _render_output_tabs(
 def _render_final_signoff(core: dict[str, Any], pub: dict[str, Any], fact_report: dict[str, Any]) -> None:
     st.markdown('<div class="ac-panel-header">Checkpoint 2 · Final Sign-Off</div>', unsafe_allow_html=True)
     stage = core.get("checkpoint_stage", "")
-    if stage == "awaiting_final_approval":
+    if pub.get("verification_gate_blocked"):
+        st.error(pub.get("blocked_reason") or "Blocked by claim-level verification gate.")
+    elif stage == "awaiting_final_approval":
         if st.button("Approve", type="primary", use_container_width=True):
             _record_signoff(core, pub, fact_report, action="final_package_approved", status="completed", approved=True)
             st.rerun()

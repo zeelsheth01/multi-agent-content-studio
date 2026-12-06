@@ -367,9 +367,11 @@ def editor_node(
         ]
     )
     allow_network = (not bool(getattr(llm, "is_demo", False))) or (citation_fetcher is not None)
+    body_for_verification = report.edited_body or draft.get("body", "")
     raw_verifications, verified_ratio, url_issues, verification_mode = verify_citations(
         research.get("facts", []),
         cited_fact_ids=draft.get("cited_fact_ids", []),
+        edited_body=body_for_verification,
         internal_corpus=internal_corpus,
         allow_network=allow_network,
         fetcher=citation_fetcher,
@@ -441,10 +443,41 @@ def reviewer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
         response_model=ReviewerResult,
         model_override=reviewer_model,
     )
-    result.approved = result.score >= threshold and result.compliance_passed
+    min_ratio = float(getattr(llm_settings, "min_traceable_fact_ratio", 0.80))
+    verification_mode = fact_report.get("verification_mode", "deterministic_url_check")
+    fact_ratio = float(fact_report.get("traceable_fact_ratio", 0.0))
+    is_mock = bool(getattr(llm, "is_demo", False)) or verification_mode == "mock_skipped"
+
+    if is_mock:
+        result.verification_gate_passed = True
+        result.approved = result.score >= threshold and result.compliance_passed
+    else:
+        gate_passed = fact_ratio >= min_ratio
+        result.verification_gate_passed = gate_passed
+        if not gate_passed:
+            unverified_claims = [
+                f"- {v.get('claim', '')} ({v.get('note', '')})"
+                for v in (fact_report.get("verifications") or [])
+                if v.get("status") == "unverified"
+            ]
+            flagged = list(fact_report.get("flagged_issues") or [])
+            details = "\n".join(unverified_claims or flagged) or "Unverified claims remain in draft."
+            gate_msg = (
+                f"Verification gate failed: traceable_fact_ratio {fact_ratio:.0%} < required {min_ratio:.0%}."
+            )
+            if gate_msg not in result.issues:
+                result.issues.append(gate_msg)
+            result.instructions = (
+                f"{result.instructions}\n\nFIX UNVERIFIED/UNCITED CLAIMS (remove, fix, or add valid [Fx] citations):\n{details}"
+            ).strip()
+        result.approved = result.score >= threshold and result.compliance_passed and gate_passed
 
     history = list(state.get("score_history") or [])
     history.append(result.score)
+
+    gate_note = " (MOCK: verification gate skipped)" if is_mock else (
+        "" if result.verification_gate_passed else " [VERIFICATION GATE FAILED]"
+    )
 
     return {
         "reviewer_result": result.model_dump(),
@@ -453,7 +486,7 @@ def reviewer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
         "tokens_used": int(state.get("tokens_used", 0)) + tokens,
         "agent_logs": _append_log(
             state,
-            f"Reviewer: Scored {result.score}/10 (threshold {threshold}/10) -> "
+            f"Reviewer: Scored {result.score}/10 (threshold {threshold}/10){gate_note} -> "
             f"{'APPROVED' if result.approved else 'REVISION REQUESTED'}.",
         ),
         "agent_telemetry": _record_telemetry(
@@ -532,24 +565,37 @@ def publisher_node(state: StudioState) -> dict[str, Any]:
     wp_html = format_wordpress_html(title, body, caption, cta)
     export_dir, zip_path = export_package_bundle(state)
 
+    reviewer_res = state.get("reviewer_result") or {}
+    gate_failed = reviewer_res.get("verification_gate_passed") is False
+    blocked_reason = ""
+    if gate_failed:
+        ratio = float(fact_report.get("traceable_fact_ratio", 0.0))
+        blocked_reason = (
+            f"Blocked by claim-level verification gate (traceable_fact_ratio={ratio:.0%}). "
+            "Resolve unverified or uncited claims before publishing."
+        )
+
     pub = PublisherOutput(
         markdown_bundle=md_bundle,
         wordpress_html=wp_html,
         export_dir=export_dir,
         zip_path=zip_path,
-        ready_for_publish=not bool(state.get("require_human_checkpoints", True)),
+        ready_for_publish=(False if gate_failed else not bool(state.get("require_human_checkpoints", True))),
+        verification_gate_blocked=gate_failed,
+        blocked_reason=blocked_reason,
     )
-    stage = (
-        "awaiting_final_approval"
-        if state.get("require_human_checkpoints", True)
-        else "completed"
-    )
+    if gate_failed:
+        stage = "verification_failed"
+    elif state.get("require_human_checkpoints", True):
+        stage = "awaiting_final_approval"
+    else:
+        stage = "completed"
     return {
         "publisher_output": pub.model_dump(),
         "checkpoint_stage": stage,
         "agent_logs": _append_log(
             state,
-            f"Publisher: Formatted Markdown & WordPress HTML and exported bundle to {Path(export_dir).name}.",
+            f"Publisher: {blocked_reason}" if gate_failed else f"Publisher: Formatted Markdown & WordPress HTML and exported bundle to {Path(export_dir).name}.",
         ),
         "agent_telemetry": _record_telemetry(
             state,

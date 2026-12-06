@@ -82,6 +82,8 @@ def compute_agent_statuses(
             statuses["manager"] = "waiting"
         elif stage == "awaiting_final_approval":
             statuses["publisher"] = "waiting"
+        elif stage == "verification_failed":
+            statuses["publisher"] = "failed"
 
     ext = extensions or {}
     ext_key_map = {

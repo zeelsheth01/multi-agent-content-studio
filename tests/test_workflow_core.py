@@ -34,7 +34,9 @@ def test_core_workflow_with_human_checkpoints_and_revision_loop() -> None:
     # Verify Reviewer self-correction loop ran: Round 1 (7/10) -> rewrite -> Round 2 (9/10)
     assert completed["score_history"] == [7, 9]
     assert completed["reviewer_result"]["approved"] is True
-    assert completed["fact_check_report"]["traceable_fact_ratio"] == 1.0
+    # Mock facts must never count as verified
+    assert completed["fact_check_report"]["verification_mode"] == "mock_skipped"
+    assert completed["fact_check_report"]["traceable_fact_ratio"] == 0.0
     assert completed["designer_output"]["fixed_style_prefix"]
     assert completed["checkpoint_stage"] == "awaiting_final_approval"
 

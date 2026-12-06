@@ -199,6 +199,7 @@ class ReviewerResult(BaseModel):
     instructions: str = ""
     compliance_passed: bool = True
     compliance_warnings: list[str] = Field(default_factory=list)
+    verification_gate_passed: bool = True
     approved: bool = False
 
 
@@ -210,6 +211,8 @@ class PublisherOutput(BaseModel):
     export_dir: str = ""
     zip_path: str = ""
     ready_for_publish: bool = False
+    verification_gate_blocked: bool = False
+    blocked_reason: str = ""
 
 
 # ---------------------------------------------------------------------------

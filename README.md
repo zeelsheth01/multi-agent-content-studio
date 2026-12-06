@@ -59,19 +59,19 @@ See [DECISIONS.md](DECISIONS.md) for trade-offs behind LangGraph vs. CrewAI, Gem
 ## Evaluation & Benchmarks
 
 ### 1. Offline Smoke Tests (`MOCK`)
-Executed via `python evals/run_evals.py --mode demo` across all **20 briefs** in [`evals/briefs.jsonl`](evals/briefs.jsonl) (4 per Pack; 13 English, 5 Hinglish, 2 Gujarati; 40 total runs comparing `(a) single_pass` vs `(b) full_loop`). Source artifact: [`evals/results/MOCK_20261206_123600_summary.md`](evals/results/MOCK_20261206_123600_summary.md).
+Executed via `python evals/run_evals.py --mode demo` across all **20 briefs** in [`evals/briefs.jsonl`](evals/briefs.jsonl) (4 per Pack; 13 English, 5 Hinglish, 2 Gujarati; 40 total runs comparing `(a) single_pass` vs `(b) full_loop`). Source artifact: [`evals/results/MOCK_20261206_130431_summary.md`](evals/results/MOCK_20261206_130431_summary.md).
 
-> **MOCK LABEL:** Every row below is from deterministic offline mock execution (`mode=MOCK`, `$0.00000` real API spend, external URL fetch skipped). These verify orchestration, routing, and telemetry—not live LLM quality.
+> **MOCK LABEL:** Every row below is from deterministic offline mock execution (`mode=MOCK`, `$0.00000` real API spend, external URL fetch skipped—mock facts never count as verified). These verify orchestration, routing, and telemetry—not live LLM quality.
 
 | Metric | (a) Single Pass (`MOCK`, Mean ± Std) | (b) Full Loop (`MOCK`, Mean ± Std) | Delta (b - a) |
 | --- | :---: | :---: | :---: |
 | Reviewer Score (/10) | 7.00 ± 0.00 | 9.00 ± 0.00 | +2.00 |
 | Voice-Match Score (/10) | 7.00 ± 0.00 | 9.00 ± 0.00 | +2.00 |
-| Verified Traceable Ratio (`mock_skipped`) | 100.0% ± 0.0% | 100.0% ± 0.0% | +0.0% |
+| Verified Traceable Ratio (`mock_skipped`) | 0.0% ± 0.0% | 0.0% ± 0.0% | +0.0% |
 | Revisions Used | 1.00 ± 0.00 | 2.00 ± 0.00 | +1.00 |
 | Tokens / Run (mock fixture) | 5950.0 ± 0.0 | 8500.0 ± 0.0 | +2550.0 |
 | Real API Cost / Run (USD) | \$0.00000 ± \$0.00000 | \$0.00000 ± \$0.00000 | +\$0.00000 |
-| Wall-Clock Latency (s) | 0.128 ± 0.009 | 0.138 ± 0.007 | +0.010 |
+| Wall-Clock Latency (s) | 0.118 ± 0.013 | 0.123 ± 0.013 | +0.005 |
 
 ### 2. Live Evaluation Results (Gemini)
 
@@ -98,7 +98,7 @@ python evals/run_evals.py --mode live --write-main
 
 ## Limitations and Risks
 
-- **Hallucinated sources & URL verification limits:** Live `verify_citations` ([`studio/tools/web_search.py`](studio/tools/web_search.py)) fetches cited URLs, checks HTTP `< 400`, and fuzzy-matches claims with `difflib` + numeric recall—overriding any LLM self-reported score. However, JS-rendered SPAs, paywalled pages, or heavily paraphrased claims can still trigger false negatives or require human inspection, and Gemini may drop Google Search grounding when combined with `response_schema` (surfaced via `grounding_dropped=True`).
+- **Hallucinated sources & claim verification limits:** Live `extract_draft_claims` + `verify_citations` ([`studio/tools/web_search.py`](studio/tools/web_search.py)) inspects `edited_body` for **numbers, prices, percentages, dates, specs, and `[Fx]` citations**, checks each `[Fx]` sentence against its matching research fact and fetched HTTP URL (`< 400`, `difflib` + Unicode Devanagari/Gujarati token match), flags uncited factual sentences as `unverified`, and enforces `MIN_TRACEABLE_FACT_RATIO` (`0.80`) in `reviewer_node` (blocking `ready_for_publish` if unverified claims remain). **What it can miss:** purely qualitative assertions without numbers/tags (e.g., *"the camera feels smooth"*), heavily paraphrased claims, JS-rendered SPAs, or paywalled pages. In Demo Mode, mock facts are labeled `mock_skipped` and **never** counted as verified (`0%`), while the live gate is skipped.
 - **Self-grading bias:** Using a separate `REVIEWER_MODEL` (`gemini-2.5-pro`) for the Reviewer reduces single-model self-grading bias relative to the Writer (`gemini-2.5-flash`), but LLM-as-judge scores still correlate imperfectly with human editorial judgment—requiring spot-check calibration via [`evals/human_ratings.csv`](evals/human_ratings.csv).
 - **Regional language quality (Hinglish & Gujarati):** The Localization agent runs back-translation fact checks and outputs `.srt` subtitles, but idiomatic Hinglish phrasing, Gujarati script nuance, and cultural tone still benefit from native-speaker review before publishing.
 - **Privacy & multi-tenant isolation:** Agency client documents and RAG indices are stored separately on disk under `data/profiles/<profile_id>/`. However, running in live mode sends selected prompts and retrieved snippets to third-party APIs (Google Gemini, optional Tavily), and the local Streamlit UI does not ship authentication or encryption-at-rest for enterprise multi-tenant hosting.
