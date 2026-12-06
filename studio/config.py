@@ -31,6 +31,10 @@ class StudioSettings:
     gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
     gemini_pro_model: str = field(default_factory=lambda: os.getenv("GEMINI_PRO_MODEL", "gemini-2.5-pro"))
     gemini_embed_model: str = field(default_factory=lambda: os.getenv("GEMINI_EMBED_MODEL", "text-embedding-004"))
+    llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "gemini").strip().lower())
+    llm_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT_SECONDS", "30.0")))
+    llm_max_retries: int = field(default_factory=lambda: int(os.getenv("LLM_MAX_RETRIES", "3")))
+    llm_retry_base_delay: float = field(default_factory=lambda: float(os.getenv("LLM_RETRY_BASE_DELAY", "1.0")))
     tavily_api_key: str = field(default_factory=lambda: os.getenv("TAVILY_API_KEY", "").strip())
     max_revision_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVISION_ROUNDS", "3")))
     review_pass_threshold: int = field(default_factory=lambda: int(os.getenv("REVIEW_PASS_THRESHOLD", "8")))
@@ -40,5 +44,9 @@ class StudioSettings:
     enable_image_generation: bool = False
 
     def use_demo_mode(self) -> bool:
-        """Return True when explicitly enabled or when no Gemini API key is configured."""
-        return self.demo_mode or not bool(self.gemini_api_key)
+        """Return True when explicitly enabled, mock provider selected, or no Gemini API key is configured."""
+        if self.demo_mode or self.llm_provider == "mock":
+            return True
+        if self.llm_provider == "gemini":
+            return not bool(self.gemini_api_key)
+        return False

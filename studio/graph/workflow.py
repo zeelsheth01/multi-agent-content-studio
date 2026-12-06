@@ -111,6 +111,7 @@ def create_initial_state(
         token_budget=settings.token_budget,
         tokens_used=0,
         revision_round=0,
+        grounding_dropped=False,
         score_history=[],
         agent_logs=[],
     )

@@ -109,6 +109,7 @@ class ResearchNotes(BaseModel):
     competitor_angles: list[str] = Field(default_factory=list)
     facts: list[ResearchFact] = Field(default_factory=list)
     rag_voice_snippets: list[str] = Field(default_factory=list)
+    grounding_dropped: bool = False
 
 
 class StrategyOutline(BaseModel):
@@ -382,6 +383,7 @@ class StudioState(TypedDict, total=False):
     token_budget: int
     tokens_used: int
     revision_round: int
+    grounding_dropped: bool
     score_history: list[int]
     agent_logs: list[str]
 

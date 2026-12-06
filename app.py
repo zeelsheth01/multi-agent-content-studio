@@ -350,6 +350,12 @@ with tabs[0]:
                 f"Run ID: `{core.get('run_id')}` | Tokens Used: `{core.get('tokens_used', 0):,}` / `{core.get('token_budget', 0):,}`"
             )
 
+        if core.get("grounding_dropped"):
+            st.warning(
+                "⚠️ Google Search grounding was dropped because the model rejected combining tools with structured JSON schema. "
+                "Verify cited URLs carefully before publishing."
+            )
+
         # Checkpoint 1: Topic Selection
         plan = core.get("manager_plan") or {}
         if stage == "awaiting_topic_approval" and plan.get("ideation_options"):

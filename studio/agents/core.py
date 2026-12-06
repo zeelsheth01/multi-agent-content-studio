@@ -123,13 +123,19 @@ def researcher_node(state: StudioState, llm: StudioLLMClient, settings: StudioSe
     if rag_hits and not notes.rag_voice_snippets:
         notes.rag_voice_snippets = [f"[{h['source']}] {h['text'][:240]}" for h in rag_hits]
 
+    grounding_dropped = bool(getattr(llm, "last_grounding_dropped", False))
+    notes.grounding_dropped = grounding_dropped
+    log_msg = (
+        f"Researcher: Collected {len(notes.facts)} traceable facts and {len(rag_hits)} RAG voice snippets."
+    )
+    if grounding_dropped:
+        log_msg += " WARNING: Google Search grounding was dropped (tools + response_schema rejected)."
+
     return {
         "research_notes": notes.model_dump(),
+        "grounding_dropped": grounding_dropped,
         "tokens_used": int(state.get("tokens_used", 0)) + tokens,
-        "agent_logs": _append_log(
-            state,
-            f"Researcher: Collected {len(notes.facts)} traceable facts and {len(rag_hits)} RAG voice snippets.",
-        ),
+        "agent_logs": _append_log(state, log_msg),
     }
 
 

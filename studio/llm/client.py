@@ -1,34 +1,70 @@
-"""Google Gemini API client with structured JSON outputs, Search grounding, Embeddings, and Demo fallback."""
+"""Pluggable LLMProvider interface, Google Gemini implementation, and Offline Mock provider."""
 
 from __future__ import annotations
 
 import json
+import logging
+import random
+import time
+from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import TypeVar
+from typing import Any, Callable, TypeVar
 
-from pydantic import BaseModel
+import httpx
+from pydantic import BaseModel, ValidationError
 
 from studio.config import StudioSettings
 from studio.llm.demo_responses import build_demo_response
 
+logger = logging.getLogger(__name__)
+
 T = TypeVar("T", bound=BaseModel)
 
+TRANSIENT_HTTP_CODES = {429, 500, 502, 503, 504}
 
-class StudioLLMClient:
-    """Unified LLM wrapper targeting Google Gemini (`google-genai`) with Demo Mode fallback."""
+
+class LLMResponseFormatError(ValueError):
+    """Raised when an LLM fails structured JSON / schema validation even after retry."""
+
+
+class LLMProvider(ABC):
+    """Abstract provider interface so Gemini or alternative LLM backends can be swapped by config."""
+
+    is_demo: bool = False
+    last_grounding_dropped: bool = False
+    last_retries: int = 0
+
+    @abstractmethod
+    def generate_structured(
+        self,
+        *,
+        role: str,
+        system_prompt: str,
+        user_prompt: str,
+        response_model: type[T],
+        use_search: bool = False,
+        use_pro: bool = False,
+        model_override: str | None = None,
+    ) -> tuple[T, int]:
+        """Generate a validated Pydantic model and return `(result, tokens_used)`."""
+
+    @abstractmethod
+    def embed_texts(self, texts: list[str]) -> list[list[float]] | None:
+        """Return dense embeddings for texts, or None if embeddings are unavailable."""
+
+    @abstractmethod
+    def generate_image(self, prompt: str, output_path: Path) -> str:
+        """Generate an image to `output_path` and return saved path or ''."""
+
+
+class MockDemoProvider(LLMProvider):
+    """Deterministic offline mock provider (never calls external APIs)."""
 
     def __init__(self, settings: StudioSettings) -> None:
         self.settings = settings
-        self._client = None
-        if not settings.use_demo_mode():
-            from google import genai  # type: ignore
-
-            self._client = genai.Client(api_key=settings.gemini_api_key)
-
-    @property
-    def is_demo(self) -> bool:
-        """Return True if operating in offline demo mode."""
-        return self._client is None
+        self.is_demo = True
+        self.last_grounding_dropped = False
+        self.last_retries = 0
 
     def generate_structured(
         self,
@@ -39,88 +75,365 @@ class StudioLLMClient:
         response_model: type[T],
         use_search: bool = False,
         use_pro: bool = False,
+        model_override: str | None = None,
     ) -> tuple[T, int]:
-        """Generate a validated Pydantic model and return `(result, tokens_used)`."""
-        if self._client is None:
-            raw_dict = build_demo_response(role, user_prompt)
-            return response_model.model_validate(raw_dict), 850
+        self.last_grounding_dropped = False
+        self.last_retries = 0
+        raw_dict = build_demo_response(role, user_prompt)
+        return response_model.model_validate(raw_dict), 850
 
+    def embed_texts(self, texts: list[str]) -> list[list[float]] | None:
+        return None
+
+    def generate_image(self, prompt: str, output_path: Path) -> str:
+        return ""
+
+
+def _get_api_error_cls() -> type[Exception]:
+    """Return google.genai.errors.APIError when installed, else a dummy never-matched subclass."""
+    try:
+        from google.genai import errors as genai_errors  # type: ignore
+
+        return genai_errors.APIError
+    except ImportError:
+        class _MissingAPIError(Exception):
+            pass
+
+        return _MissingAPIError
+
+
+def _is_transient_error(exc: Exception) -> bool:
+    """Identify transient rate-limit, 5xx, connection, or timeout errors safe to retry."""
+    if isinstance(exc, (TimeoutError, ConnectionError, httpx.TimeoutException, httpx.TransportError)):
+        return True
+    code = getattr(exc, "code", None)
+    if isinstance(code, int) and code in TRANSIENT_HTTP_CODES:
+        return True
+    msg = str(exc).lower()
+    return any(
+        token in msg
+        for token in ("429", "resource_exhausted", "500", "502", "503", "504", "timed out", "timeout", "unavailable")
+    )
+
+
+def _is_tools_schema_rejection(exc: Exception) -> bool:
+    """Detect when Gemini rejects combining tools (google_search) with JSON response_schema."""
+    code = getattr(exc, "code", None)
+    msg = str(exc).lower()
+    if isinstance(exc, (ValueError, TypeError)) and ("tool" in msg or "search" in msg or "schema" in msg):
+        return True
+    if code == 400 or "invalid_argument" in msg:
+        return any(kw in msg for kw in ("tool", "search", "grounding", "response_schema", "mime_type"))
+    return False
+
+
+def _strip_json_fences(raw_text: str) -> str:
+    text = raw_text.strip()
+    if text.startswith("```"):
+        text = text.strip("`").strip()
+        if text.lower().startswith("json"):
+            text = text[4:].strip()
+    return text
+
+
+class GeminiProvider(LLMProvider):
+    """Google Gemini provider (`google-genai`) with timeout, backoff retries, and JSON repair."""
+
+    def __init__(
+        self,
+        settings: StudioSettings,
+        *,
+        genai_client: Any = None,
+        sleep_fn: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self.settings = settings
+        self.is_demo = False
+        self.last_grounding_dropped = False
+        self.last_retries = 0
+        self._sleep = sleep_fn
+        if genai_client is not None:
+            self._client = genai_client
+        else:
+            from google import genai  # type: ignore
+            from google.genai import types  # type: ignore
+
+            timeout_ms = max(1000, int(settings.llm_timeout_seconds * 1000))
+            self._client = genai.Client(
+                api_key=settings.gemini_api_key,
+                http_options=types.HttpOptions(timeout=timeout_ms),
+            )
+
+    def _call_with_retry(self, fn: Callable[[], Any]) -> tuple[Any, int]:
+        """Execute `fn()` with exponential backoff + jitter on transient errors."""
+        max_retries = max(0, int(self.settings.llm_max_retries))
+        base_delay = max(0.0, float(self.settings.llm_retry_base_delay))
+        api_error_cls = _get_api_error_cls()
+        attempts = 0
+        while True:
+            try:
+                return fn(), attempts
+            except (api_error_cls, TimeoutError, ConnectionError, httpx.TimeoutException, httpx.TransportError) as exc:
+                if not _is_transient_error(exc) or attempts >= max_retries:
+                    raise
+                delay = min(30.0, base_delay * (2**attempts)) + random.uniform(0.0, 0.25 * max(base_delay, 0.1))
+                attempts += 1
+                logger.warning(
+                    "Transient LLM error (%s); retrying (%d/%d) in %.2fs",
+                    type(exc).__name__,
+                    attempts,
+                    max_retries,
+                    delay,
+                )
+                self._sleep(delay)
+
+    def _invoke_generate(
+        self,
+        *,
+        model_name: str,
+        system_prompt: str,
+        contents: str,
+        response_model: type[T],
+        use_search: bool,
+    ) -> tuple[Any, bool, int]:
         from google.genai import types  # type: ignore
 
-        model_name = self.settings.gemini_pro_model if use_pro else self.settings.gemini_model
-
-        config_kwargs: dict = {
+        api_error_cls = _get_api_error_cls()
+        config_kwargs: dict[str, Any] = {
             "system_instruction": system_prompt,
             "response_mime_type": "application/json",
             "response_schema": response_model,
             "temperature": 0.4,
         }
-        if use_search and self.settings.enable_web_search:
-            # Note: Gemini allows Google Search grounding with structured text/JSON or tool pass
+        using_search = bool(use_search and self.settings.enable_web_search)
+        if using_search:
             config_kwargs["tools"] = [{"google_search": {}}]
 
+        grounding_dropped = False
         try:
-            response = self._client.models.generate_content(
-                model=model_name,
-                contents=user_prompt,
-                config=types.GenerateContentConfig(**config_kwargs),
+            response, retries = self._call_with_retry(
+                lambda: self._client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=types.GenerateContentConfig(**config_kwargs),
+                )
             )
-        except Exception:
-            # Fallback without tools if a model/endpoint restricts search + response_schema combo
+            return response, grounding_dropped, retries
+        except (api_error_cls, ValueError, TypeError) as exc:
+            if not using_search or not _is_tools_schema_rejection(exc):
+                raise
+            grounding_dropped = True
+            logger.warning(
+                "Google Search grounding dropped because model '%s' rejected tools + response_schema: %s",
+                model_name,
+                exc,
+            )
             config_kwargs.pop("tools", None)
-            response = self._client.models.generate_content(
-                model=model_name,
-                contents=user_prompt,
-                config=types.GenerateContentConfig(**config_kwargs),
+            response, retries = self._call_with_retry(
+                lambda: self._client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=types.GenerateContentConfig(**config_kwargs),
+                )
             )
+            return response, grounding_dropped, retries
 
-        tokens_used = 0
-        if getattr(response, "usage_metadata", None) is not None:
-            tokens_used = int(getattr(response.usage_metadata, "total_token_count", 0) or 0)
-        if tokens_used == 0:
-            tokens_used = max(400, len(user_prompt) // 4 + len(response.text or "") // 4)
+    @staticmethod
+    def _extract_tokens(response: Any, prompt: str) -> int:
+        usage = getattr(response, "usage_metadata", None)
+        if usage is not None:
+            total = int(getattr(usage, "total_token_count", 0) or 0)
+            if total > 0:
+                return total
+        return max(400, len(prompt) // 4 + len(getattr(response, "text", "") or "") // 4)
 
+    @staticmethod
+    def _parse_response(response: Any, response_model: type[T]) -> T:
         parsed = getattr(response, "parsed", None)
         if isinstance(parsed, response_model):
-            return parsed, tokens_used
-
-        raw_text = (response.text or "").strip()
-        if raw_text.startswith("```"):
-            raw_text = raw_text.strip("`")
-            if raw_text.startswith("json"):
-                raw_text = raw_text[4:].strip()
+            return parsed
+        raw_text = _strip_json_fences(getattr(response, "text", "") or "")
         data = json.loads(raw_text)
-        return response_model.model_validate(data), tokens_used
+        return response_model.model_validate(data)
+
+    def generate_structured(
+        self,
+        *,
+        role: str,
+        system_prompt: str,
+        user_prompt: str,
+        response_model: type[T],
+        use_search: bool = False,
+        use_pro: bool = False,
+        model_override: str | None = None,
+    ) -> tuple[T, int]:
+        model_name = model_override or (
+            self.settings.gemini_pro_model if use_pro else self.settings.gemini_model
+        )
+        response, dropped, retries = self._invoke_generate(
+            model_name=model_name,
+            system_prompt=system_prompt,
+            contents=user_prompt,
+            response_model=response_model,
+            use_search=use_search,
+        )
+        total_tokens = self._extract_tokens(response, user_prompt)
+        total_retries = retries
+
+        try:
+            result = self._parse_response(response, response_model)
+            self.last_grounding_dropped = dropped
+            self.last_retries = total_retries
+            return result, total_tokens
+        except (json.JSONDecodeError, ValidationError, TypeError) as first_err:
+            logger.warning(
+                "Invalid JSON/schema from %s (%s); performing 1 bounded repair retry.",
+                role,
+                first_err,
+            )
+            repair_prompt = (
+                f"{user_prompt}\n\n"
+                f"PREVIOUS_OUTPUT_VALIDATION_ERROR:\n{first_err}\n"
+                "Return ONLY valid JSON matching the required schema."
+            )
+            repair_resp, dropped2, retries2 = self._invoke_generate(
+                model_name=model_name,
+                system_prompt=system_prompt,
+                contents=repair_prompt,
+                response_model=response_model,
+                use_search=False,
+            )
+            total_tokens += self._extract_tokens(repair_resp, repair_prompt)
+            total_retries += 1 + retries2
+            self.last_grounding_dropped = dropped or dropped2
+            self.last_retries = total_retries
+            try:
+                return self._parse_response(repair_resp, response_model), total_tokens
+            except (json.JSONDecodeError, ValidationError, TypeError) as second_err:
+                raise LLMResponseFormatError(
+                    f"Model '{model_name}' returned invalid JSON for role '{role}' after repair retry: {second_err}"
+                ) from second_err
 
     def embed_texts(self, texts: list[str]) -> list[list[float]] | None:
-        """Compute Gemini text embeddings, or return None in demo mode."""
-        if self._client is None or not texts:
+        if not texts:
             return None
+        api_error_cls = _get_api_error_cls()
         try:
-            result = self._client.models.embed_content(
-                model=self.settings.gemini_embed_model,
-                contents=texts,
+            result, _ = self._call_with_retry(
+                lambda: self._client.models.embed_content(
+                    model=self.settings.gemini_embed_model,
+                    contents=texts,
+                )
             )
             embeddings = [list(e.values) for e in (result.embeddings or [])]
             return embeddings if len(embeddings) == len(texts) else None
-        except Exception:
+        except (api_error_cls, TimeoutError, ConnectionError, httpx.TimeoutException, httpx.TransportError, ValueError) as exc:
+            logger.warning("Gemini embeddings unavailable (%s); falling back to TF-IDF.", exc)
             return None
 
     def generate_image(self, prompt: str, output_path: Path) -> str:
-        """Generate an image via Gemini Imagen when enabled; returns saved file path or ''."""
-        if self._client is None or not self.settings.enable_image_generation:
+        if not self.settings.enable_image_generation:
             return ""
+        api_error_cls = _get_api_error_cls()
         try:
-            result = self._client.models.generate_images(
-                model="imagen-3.0-generate-002",
-                prompt=prompt,
-                config={"number_of_images": 1},
+            result, _ = self._call_with_retry(
+                lambda: self._client.models.generate_images(
+                    model="imagen-3.0-generate-002",
+                    prompt=prompt,
+                    config={"number_of_images": 1},
+                )
             )
             if result.generated_images:
                 img = result.generated_images[0].image
                 output_path.parent.mkdir(parents=True, exist_ok=True)
                 img.save(str(output_path))
                 return str(output_path)
-        except Exception:
+        except (
+            api_error_cls,
+            TimeoutError,
+            ConnectionError,
+            httpx.TimeoutException,
+            httpx.TransportError,
+            ValueError,
+            OSError,
+        ) as exc:
+            logger.warning("Image generation failed (%s); continuing with prompt spec only.", exc)
             return ""
         return ""
+
+
+ProviderFactory = Callable[[StudioSettings], LLMProvider]
+
+PROVIDER_REGISTRY: dict[str, ProviderFactory] = {
+    "mock": MockDemoProvider,
+    "gemini": GeminiProvider,
+}
+
+
+def register_llm_provider(name: str, factory: ProviderFactory) -> None:
+    """Register an additional LLMProvider implementation by config name."""
+    PROVIDER_REGISTRY[name.strip().lower()] = factory
+
+
+def create_llm_provider(settings: StudioSettings) -> LLMProvider:
+    """Instantiate the configured LLMProvider (respecting Demo/Mock fallback)."""
+    if settings.use_demo_mode():
+        return MockDemoProvider(settings)
+    key = settings.llm_provider.strip().lower()
+    factory = PROVIDER_REGISTRY.get(key)
+    if factory is None:
+        supported = ", ".join(sorted(PROVIDER_REGISTRY))
+        raise ValueError(f"Unsupported LLM_PROVIDER '{key}'. Registered providers: {supported}")
+    return factory(settings)
+
+
+class StudioLLMClient:
+    """Facade wrapping an LLMProvider so agents share a consistent call surface."""
+
+    def __init__(self, settings: StudioSettings, provider: LLMProvider | None = None) -> None:
+        self.settings = settings
+        self.provider: LLMProvider = provider if provider is not None else create_llm_provider(settings)
+
+    @property
+    def is_demo(self) -> bool:
+        """Return True if operating via the offline mock provider."""
+        return self.provider.is_demo
+
+    @property
+    def last_grounding_dropped(self) -> bool:
+        """Return True if the last search-enabled call had to drop Google Search grounding."""
+        return self.provider.last_grounding_dropped
+
+    @property
+    def last_retries(self) -> int:
+        """Return retry count from the most recent structured generation call."""
+        return self.provider.last_retries
+
+    def generate_structured(
+        self,
+        *,
+        role: str,
+        system_prompt: str,
+        user_prompt: str,
+        response_model: type[T],
+        use_search: bool = False,
+        use_pro: bool = False,
+        model_override: str | None = None,
+    ) -> tuple[T, int]:
+        """Delegate structured generation to the active LLMProvider."""
+        return self.provider.generate_structured(
+            role=role,
+            system_prompt=system_prompt,
+            user_prompt=user_prompt,
+            response_model=response_model,
+            use_search=use_search,
+            use_pro=use_pro,
+            model_override=model_override,
+        )
+
+    def embed_texts(self, texts: list[str]) -> list[list[float]] | None:
+        """Delegate embeddings to the active LLMProvider."""
+        return self.provider.embed_texts(texts)
+
+    def generate_image(self, prompt: str, output_path: Path) -> str:
+        """Delegate image generation to the active LLMProvider."""
+        return self.provider.generate_image(prompt, output_path)
