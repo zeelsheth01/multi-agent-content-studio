@@ -1,0 +1,4 @@
+brief_id,pack_id,profile_id,language,config,mode,writer_model,reviewer_model,embed_model,sdk_version,run_date_utc,max_output_tokens,thinking_level,reviewer_score,voice_match_score,verified_traceable_ratio,web_search_enabled,grounding_dropped,revisions_used,tokens,cost_usd,latency_s
+cr_01_en,creator,aarav_ahmedabad,English,single_pass,LIVE,gemini-3.5-flash-lite,gemini-4-hydrogen,gemini-embedding-001,3.7.0,2026-12-06,2048,LOW,6,9,0.0,false,False,1,7182,0.014706,143.5472
+sb_03_guj,small_business,surat_silk_house,Gujarati,single_pass,LIVE,gemini-3.5-flash-lite,gemini-4-hydrogen,gemini-embedding-001,3.7.0,2026-12-06,2048,LOW,7,9,0.0,false,False,1,8405,0.016189,114.7005
+ed_02_hinglish,education,vidya_coaching,Hinglish,single_pass,LIVE,gemini-3.5-flash-lite,gemini-4-hydrogen,gemini-embedding-001,3.7.0,2026-12-06,2048,LOW,7,8,0.0,false,False,1,6676,0.01528,73.692
