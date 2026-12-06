@@ -1,6 +1,6 @@
 # Multi-Agent Content Studio
 
-A modular **Multi-Agent Content Studio** built with **LangGraph**, **Google Gemini (`google-genai`)**, isolated per-profile **RAG**, and **Streamlit**. One shared core engine powers **5 specialized Packs** (Creator, Small Business, Education, Real Estate, Agency) and **7 extension agents** with human-in-the-loop checkpoints, traceable fact citations, and a bounded self-correcting review loop.
+A modular **Multi-Agent Content Studio** built with **LangGraph**, **Google Gemini (`google-genai`)**, isolated per-profile **RAG**, deterministic URL citation checks, and **Streamlit**. One shared core engine powers **5 specialized Packs** (Creator, Small Business, Education, Real Estate, Agency) and **7 extension agents** with human-in-the-loop checkpoints, per-agent observability, and a bounded self-correcting review loop.
 
 ---
 
@@ -12,11 +12,11 @@ flowchart TD
     Manager --> CP1{"Human Checkpoint 1<br/>(Approve Topic?)"}
     CP1 -->|Approved| Researcher["Researcher Agent<br/>(Web Search + Isolated RAG)"]
     Researcher --> Strategist["Strategist Agent<br/>(Angle, SEO, Outline, Timing)"]
-    Strategist --> Writer["Writer Agent<br/>(Grounded in Facts & Voice)"]
-    Writer --> Editor["Editor Agent<br/>(Fact-Check & Polish)"]
-    Editor --> Reviewer["Reviewer / Critic Agent<br/>(1-10 Rubric + Compliance)"]
-    Reviewer -->|"Score < 8 & Rounds < Max"| Writer
-    Reviewer -->|"Score >= 8 or Max Rounds"| Designer["Designer Agent<br/>(Consistent Style Prompts / Imagen)"]
+    Strategist --> Writer["Writer Agent<br/>(Revises Prior Edited Draft + Facts)"]
+    Writer --> Editor["Editor Agent<br/>(Deterministic URL Check + Polish)"]
+    Editor --> Reviewer["Reviewer / Critic Agent<br/>(Separate REVIEWER_MODEL + Rubric)"]
+    Reviewer -->|"Score < 8 & Within Rounds/Budget"| Writer
+    Reviewer -->|"Score >= 8 or Guardrail Hit"| Designer["Designer Agent<br/>(Consistent Style Prompts / Imagen)"]
     Designer --> Publisher["Publisher Agent<br/>(Markdown, WP HTML, ZIP)"]
     Publisher --> CP2{"Human Checkpoint 2<br/>(Final Sign-Off & Audit Log)"}
 
@@ -31,13 +31,15 @@ flowchart TD
     Analytics -.->|"Next Week Planning Directives"| Manager
 ```
 
+See [DECISIONS.md](DECISIONS.md) for trade-offs behind LangGraph vs. CrewAI, Gemini (`LLMProvider`), TF-IDF-first RAG, human checkpoints, bounded revision loops, and explicit `MOCK` mode.
+
 ---
 
-## Execution Modes: Live Gemini vs. Offline Demo (Mock Outputs)
+## Execution Modes: Live Gemini vs. Offline Demo (`MOCK`)
 
-> **Transparency Note:** **Offline / Demo Mode uses deterministic mock outputs** implemented in [`studio/llm/demo_responses.py`](studio/llm/demo_responses.py). It does **not** call an LLM API. Instead, it exercises the real LangGraph `StateGraph` transitions, `[7 -> 9]` Reviewer self-correction loop, pure-Python TF-IDF RAG retrieval, `#ad` compliance checks, metrics persistence, and Markdown/HTML/ZIP exporters so anyone can test the full application locally with zero API keys.
+> **Transparency Note:** **Offline / Demo Mode uses deterministic mock outputs** implemented in [`studio/llm/demo_responses.py`](studio/llm/demo_responses.py). It does **not** call an LLM API. Instead, it exercises the real LangGraph `StateGraph` transitions, round-2 draft editing loop, pure-Python TF-IDF RAG retrieval, `#ad` compliance checks, per-agent telemetry (`logs/runs.jsonl`), and Markdown/HTML/ZIP exporters so CI and reviewers can test the full workflow with zero API keys.
 >
-> When you supply a `GEMINI_API_KEY` (via `.env` or the Streamlit sidebar) and toggle Demo Mode off, [`StudioLLMClient`](studio/llm/client.py) switches all 15 agents to live **Google Gemini** (`gemini-2.5-flash` / `gemini-2.5-pro`) with structured Pydantic JSON outputs, optional Google Search grounding / Tavily web search, `text-embedding-004` RAG embeddings, and optional Imagen generation.
+> When you supply a `GEMINI_API_KEY` (via `.env` or the Streamlit sidebar) and disable Demo Mode, [`StudioLLMClient`](studio/llm/client.py) switches to live **Google Gemini** (`gemini-2.5-flash` / `REVIEWER_MODEL=gemini-2.5-pro`) with exponential-backoff retries, request timeouts, bounded JSON repair retries, optional Google Search grounding / Tavily search, and live HTTP URL citation verification.
 
 ---
 
@@ -54,19 +56,53 @@ flowchart TD
 
 ---
 
-## Benchmark Results Table (End-to-End 5-Pack Runs)
+## Evaluation & Benchmarks
 
-The table below records actual timed end-to-end runs executed across all 5 Packs via `studio/graph/workflow.py` (`max_revision_rounds=3`, `review_pass_threshold=8`) and persisted to `data/metrics_history.json`:
+### 1. Offline Smoke Tests (`MOCK`)
+Executed via `python evals/run_evals.py --mode demo` across all **20 briefs** in [`evals/briefs.jsonl`](evals/briefs.jsonl) (4 per Pack; 13 English, 5 Hinglish, 2 Gujarati; 40 total runs comparing `(a) single_pass` vs `(b) full_loop`). Source artifact: [`evals/results/MOCK_20261206_123600_summary.md`](evals/results/MOCK_20261206_123600_summary.md).
 
-| Pack (`profile_id`) | Brief (Summary) | Mode | Reviewer Score (Initial → Final) | Revisions | Traceable Facts | Est. Tokens / Equiv. Flash Cost | Wall-Clock Latency |
-| --- | --- | --- | --- | :---: | :---: | :---: | :---: |
-| **Creator** (`aarav_ahmedabad`) | Budget smartphones under Rs 20,000 for 18–30 audience (funny/honest) | Offline Mock | `7 → 9` | 2 | 100% | 8,500 / \$0.00298 | 0.10 s |
-| **Small Business** (`surat_silk_house`) | Navratri & Diwali festive campaign (IG, WhatsApp, Google Business) | Offline Mock | `7 → 9` | 2 | 100% | 8,500 / \$0.00298 | 0.09 s |
-| **Education** (`vidya_coaching`) | 45-min lesson plan, 5 MCQs & flashcards on Newton's Laws | Offline Mock | `7 → 9` | 2 | 100% | 8,500 / \$0.00298 | 0.08 s |
-| **Real Estate** (`skyline_ahmedabad_realty`) | 3 BHK SG Highway listing, 60s tour script & neighborhood guide | Offline Mock | `7 → 9` | 2 | 100% | 8,500 / \$0.00298 | 0.09 s |
-| **Agency** (`pulse_agency_fintech`) | Q4 product launch calendar, LinkedIn article & client KPI summary | Offline Mock | `7 → 9` | 2 | 100% | 8,500 / \$0.00298 | 0.08 s |
+> **MOCK LABEL:** Every row below is from deterministic offline mock execution (`mode=MOCK`, `$0.00000` real API spend, external URL fetch skipped). These verify orchestration, routing, and telemetry—not live LLM quality.
 
-*Note: Offline Mock runs validate graph routing, state persistence, RAG retrieval, and export latency without network LLM calls. When running in Live Gemini Mode, Tab 7 (`Metrics & Audit Log`) records actual Gemini token counts, latency, and estimated USD cost per run.*
+| Metric | (a) Single Pass (`MOCK`, Mean ± Std) | (b) Full Loop (`MOCK`, Mean ± Std) | Delta (b - a) |
+| --- | :---: | :---: | :---: |
+| Reviewer Score (/10) | 7.00 ± 0.00 | 9.00 ± 0.00 | +2.00 |
+| Voice-Match Score (/10) | 7.00 ± 0.00 | 9.00 ± 0.00 | +2.00 |
+| Verified Traceable Ratio (`mock_skipped`) | 100.0% ± 0.0% | 100.0% ± 0.0% | +0.0% |
+| Revisions Used | 1.00 ± 0.00 | 2.00 ± 0.00 | +1.00 |
+| Tokens / Run (mock fixture) | 5950.0 ± 0.0 | 8500.0 ± 0.0 | +2550.0 |
+| Real API Cost / Run (USD) | \$0.00000 ± \$0.00000 | \$0.00000 ± \$0.00000 | +\$0.00000 |
+| Wall-Clock Latency (s) | 0.128 ± 0.009 | 0.138 ± 0.007 | +0.010 |
+
+### 2. Live Evaluation Results (Gemini)
+
+**Status: Not yet run** (requires a live `GEMINI_API_KEY` in `.env`).
+
+| Metric | (a) Single Pass (Live Mean ± Std) | (b) Full Loop (Live Mean ± Std) | Delta (b - a) |
+| --- | :---: | :---: | :---: |
+| Reviewer Score (/10) | *Not yet run* | *Not yet run* | — |
+| Voice-Match Score (/10) | *Not yet run* | *Not yet run* | — |
+| Verified Traceable Ratio (Live URL Check) | *Not yet run* | *Not yet run* | — |
+| Revisions Used | *Not yet run* | *Not yet run* | — |
+| Tokens / Run | *Not yet run* | *Not yet run* | — |
+| Estimated Cost / Run (USD) | *Not yet run* | *Not yet run* | — |
+| Wall-Clock Latency (s) | *Not yet run* | *Not yet run* | — |
+
+To run the live evaluation safely starting with a 3-brief estimate:
+```bash
+python evals/run_evals.py --mode live --limit 3 --estimate-only
+python evals/run_evals.py --mode live --limit 3
+python evals/run_evals.py --mode live --write-main
+```
+
+---
+
+## Limitations and Risks
+
+- **Hallucinated sources & URL verification limits:** Live `verify_citations` ([`studio/tools/web_search.py`](studio/tools/web_search.py)) fetches cited URLs, checks HTTP `< 400`, and fuzzy-matches claims with `difflib` + numeric recall—overriding any LLM self-reported score. However, JS-rendered SPAs, paywalled pages, or heavily paraphrased claims can still trigger false negatives or require human inspection, and Gemini may drop Google Search grounding when combined with `response_schema` (surfaced via `grounding_dropped=True`).
+- **Self-grading bias:** Using a separate `REVIEWER_MODEL` (`gemini-2.5-pro`) for the Reviewer reduces single-model self-grading bias relative to the Writer (`gemini-2.5-flash`), but LLM-as-judge scores still correlate imperfectly with human editorial judgment—requiring spot-check calibration via [`evals/human_ratings.csv`](evals/human_ratings.csv).
+- **Regional language quality (Hinglish & Gujarati):** The Localization agent runs back-translation fact checks and outputs `.srt` subtitles, but idiomatic Hinglish phrasing, Gujarati script nuance, and cultural tone still benefit from native-speaker review before publishing.
+- **Privacy & multi-tenant isolation:** Agency client documents and RAG indices are stored separately on disk under `data/profiles/<profile_id>/`. However, running in live mode sends selected prompts and retrieved snippets to third-party APIs (Google Gemini, optional Tavily), and the local Streamlit UI does not ship authentication or encryption-at-rest for enterprise multi-tenant hosting.
+- **Voice-cloning consent & compliance:** Product specs mention optional creator voice cloning; this codebase intentionally outputs **TTS voiceover scripts and `.srt` subtitles only** and does not perform voice synthesis/cloning so creators retain explicit consent and rights control.
 
 ---
 
@@ -76,10 +112,10 @@ The table below records actual timed end-to-end runs executed across all 5 Packs
 - **Manager (Orchestrator):** Parses brief, active Pack, brand profile, and analytics directives; proposes topic angles.
 - **Researcher:** Combines Google Search grounding / Tavily + web page reader + isolated per-profile RAG ([`studio/rag/store.py`](studio/rag/store.py)).
 - **Strategist:** Chooses angle, SEO keywords, thumbnail concept, posting window, and outline.
-- **Writer:** Drafts strictly from verified Researcher facts (`[F1]`, `[F2]`, …) and RAG voice samples.
-- **Editor:** Verifies claims against Researcher notes, computes `traceable_fact_ratio`, and polishes copy.
-- **Reviewer (Critic):** Scores 1–10 on accuracy, clarity, tone match, originality, and CTA strength; routes back to Writer/Editor up to `max_revision_rounds` when below threshold.
-- **Designer:** Enforces a fixed brand visual style prefix across prompts and supports Gemini Imagen generation.
+- **Writer:** Drafts and revises content (receiving prior edited draft + Reviewer feedback on round 2+) strictly grounded in verified facts.
+- **Editor:** Polishes copy and verifies claims deterministically against cited source URLs / RAG corpus.
+- **Reviewer (Critic):** Scores 1–10 on accuracy, clarity, tone match, originality, and CTA strength using `REVIEWER_MODEL`; routes back to Writer within `MAX_REVISION_ROUNDS` & `DEFAULT_TOKEN_BUDGET`.
+- **Designer:** Enforces a fixed brand visual style prefix across prompts and supports optional Gemini Imagen generation.
 - **Publisher:** Exports Markdown, WordPress HTML, Buffer CSV, `.srt` subtitles, and a `.zip` bundle ([`studio/tools/exporter.py`](studio/tools/exporter.py)).
 
 ### 7 Extension Agents ([`studio/agents/extensions.py`](studio/agents/extensions.py))
@@ -104,17 +140,20 @@ Original product & scenario specs live in [`docs/`](docs/):
 1. **Install dependencies:**
    ```bash
    pip install -r requirements.txt
+   # For linting and CI checks:
+   pip install -r requirements-dev.txt
    ```
-2. **Configure environment (optional for Demo Mode, required for Live Gemini):**
+2. **Configure environment (optional for `MOCK` Demo Mode, required for Live Gemini):**
    ```bash
    cp .env.example .env
-   # Add GEMINI_API_KEY=... (and optional TAVILY_API_KEY=...)
+   # Set GEMINI_API_KEY=... (and optional TAVILY_API_KEY=...)
    ```
 3. **Run the Streamlit app:**
    ```bash
-   streamlit run app.py
+   python -m streamlit run app.py
    ```
-4. **Run automated tests:**
+4. **Run linter & automated tests:**
    ```bash
-   python -m pytest -v
+   ruff check .
+   python -m pytest -q
    ```
