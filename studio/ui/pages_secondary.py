@@ -162,6 +162,18 @@ def render_metrics_and_audit_page() -> None:
         render_empty_state("No eval results yet", "Run `python evals/run_evals.py --mode demo` to generate evals.")
 
     st.divider()
+    st.markdown("**Judge Calibration & Golden Checks**")
+    cal_files = sorted(results_dir.glob("*calibration_*.md"), reverse=True) if results_dir.exists() else []
+    if cal_files:
+        cal_file = cal_files[0]
+        if cal_file.name.startswith("MOCK_"):
+            st.warning(f"Latest calibration report is MOCK (`{cal_file.name}`).")
+        with st.expander(f"Calibration Report: {cal_file.name}", expanded=False):
+            st.markdown(cal_file.read_text(encoding="utf-8"))
+    else:
+        st.caption("Run `python evals/calibrate_judge.py --mode demo` to generate a golden & calibration report.")
+
+    st.divider()
     st.markdown("**Compliance & Human Approval Audit Log**")
     audit_entries = load_audit_log(limit=50)
     if audit_entries:

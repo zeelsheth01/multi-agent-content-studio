@@ -94,6 +94,20 @@ python evals/run_evals.py --mode live --limit 3
 python evals/run_evals.py --mode live --write-main
 ```
 
+### 3. Golden Dataset & Judge Calibration
+[`evals/golden_cases.jsonl`](evals/golden_cases.jsonl) holds **15 synthetic test cases (not human-validated)** across all 5 Packs and English, Hinglish, and Gujarati—covering known-good drafts, hallucinated stats, dead URLs, missing `#ad` disclosures, and weak CTAs. [`evals/calibrate_judge.py`](evals/calibrate_judge.py) checks golden pass/fail match rates and joins completed [`evals/human_ratings.csv`](evals/human_ratings.csv) rows (`>= 10` required; prints `not enough human ratings` otherwise) to compute **Pearson `r`**, **Spearman `rho`**, **MAE**, **mean bias (`judge - human`)**, **pass/fail agreement**, and **Cohen's `kappa`**.
+
+```bash
+# Offline synthetic golden checks + human calibration status (labeled MOCK)
+python evals/calibrate_judge.py --mode demo
+
+# Live Gemini Reviewer calibration (requires GEMINI_API_KEY and >= 10 completed human ratings)
+python evals/calibrate_judge.py --mode live
+```
+
+- **What these numbers mean:** `r`/`rho` measure rank/linear alignment between the Reviewer and human ratings (`1–5` scaled to `1–10`); `mean_bias` shows whether the LLM judge grades more leniently (`> 0`) or harshly (`< 0`) than a human; `kappa` measures pass/fail agreement above chance.
+- **What they do NOT mean:** Synthetic golden cases validate verifier/compliance plumbing, not real-world user preference; calibration runs with `n < 30` samples are only indicative.
+
 ---
 
 ## Limitations and Risks

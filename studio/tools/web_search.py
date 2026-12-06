@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 # Support ASCII, Devanagari (Hindi), and Gujarati tokens
 _TOKEN_RE = re.compile(r"[a-z0-9\u0900-\u097f\u0a80-\u0aff]+")
 _NUMBER_RE = re.compile(r"\b\d+(?:,\d+)*(?:\.\d+)?%?\b")
-_SENTENCE_SPLIT_RE = re.compile(r"[\n.!?\u0964]+")
+_SENTENCE_SPLIT_RE = re.compile(r"(?:[\n\u0964]+|(?<!\d)[.!?]+(?=\s|$))")
 _TIMESTAMP_PREFIX_RE = re.compile(r"\[\d{1,2}:\d{2}(?:\s*-\s*\d{1,2}:\d{2})?\]")
 _CITATION_TAG_RE = re.compile(r"\[(F\d+)\]")
 
