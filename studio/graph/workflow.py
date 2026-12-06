@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from typing import Literal
+from typing import Any, Callable, Literal
 
 from langgraph.graph import END, START, StateGraph
 
@@ -184,6 +184,23 @@ def _persist_run_telemetry(final_state: StudioState, settings: StudioSettings, e
     )
 
 
+def _execute_graph(
+    app: Any,
+    init_state: StudioState,
+    on_node_update: Callable[[str, StudioState], None] | None = None,
+) -> StudioState:
+    if on_node_update is None:
+        return app.invoke(init_state)
+    merged: StudioState = dict(init_state)  # type: ignore[assignment]
+    for update in app.stream(init_state, stream_mode="updates"):
+        if isinstance(update, dict):
+            for node_name, delta in update.items():
+                if isinstance(delta, dict):
+                    merged.update(delta)  # type: ignore[typeddict-item]
+                on_node_update(str(node_name), merged)
+    return merged
+
+
 def run_core_ideation(
     *,
     brief: str,
@@ -192,6 +209,7 @@ def run_core_ideation(
     settings: StudioSettings,
     analytics_context: list[str] | None = None,
     require_human_checkpoints: bool = True,
+    on_node_update: Callable[[str, StudioState], None] | None = None,
 ) -> StudioState:
     """Run Manager ideation (stops for topic approval if checkpoints enabled, else runs full graph)."""
     t0 = time.perf_counter()
@@ -204,7 +222,7 @@ def run_core_ideation(
         analytics_context=analytics_context,
         require_human_checkpoints=require_human_checkpoints,
     )
-    out: StudioState = app.invoke(init_state)
+    out: StudioState = _execute_graph(app, init_state, on_node_update=on_node_update)
     if out.get("checkpoint_stage") != "awaiting_topic_approval":
         _persist_run_telemetry(out, settings, time.perf_counter() - t0)
     return out
@@ -214,6 +232,7 @@ def run_core_production(
     state: StudioState,
     selected_idea_id: str,
     settings: StudioSettings,
+    on_node_update: Callable[[str, StudioState], None] | None = None,
 ) -> StudioState:
     """Resume from Manager checkpoint with human-approved topic idea through Publisher."""
     t0 = time.perf_counter()
@@ -236,6 +255,6 @@ def run_core_production(
     )
 
     app = build_studio_graph(settings)
-    out: StudioState = app.invoke(resumed)
+    out: StudioState = _execute_graph(app, resumed, on_node_update=on_node_update)
     _persist_run_telemetry(out, settings, time.perf_counter() - t0)
     return out

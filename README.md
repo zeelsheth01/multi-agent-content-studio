@@ -43,15 +43,15 @@ See [DECISIONS.md](DECISIONS.md) for trade-offs behind LangGraph vs. CrewAI, Gem
 
 ---
 
-## Screenshots
+## Screenshots (Agent Console UI)
 
-### 1. Studio Workspace & Pack Selector
+### 1. Mission Control Landing, 15-Agent Team Rail & Mode Badge
 ![Studio Workspace](docs/screenshots/01_studio_landing.png)
 
-### 2. Core LangGraph Pipeline, Self-Correction Loop & Rubric
+### 2. Core Pipeline, Reviewer Score Ring & Live Trace Timeline
 ![Core Pipeline Output](docs/screenshots/02_core_pipeline_output.png)
 
-### 3. Metrics Dashboard & Compliance Audit Log
+### 3. Metrics, Per-Agent Cost/Latency Charts & Compliance Audit Log
 ![Metrics and Audit Log](docs/screenshots/03_metrics_and_audit.png)
 
 ---

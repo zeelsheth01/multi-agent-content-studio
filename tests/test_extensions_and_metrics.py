@@ -98,10 +98,22 @@ def test_streamlit_app_renders_cleanly() -> None:
     at = AppTest.from_file(str(app_path), default_timeout=20)
     at.run()
     assert not at.exception
-    assert len(at.title) >= 1
+    rendered_html = "\n".join(m.value for m in at.markdown)
+    assert "DEMO · mock outputs" in rendered_html
+    assert "Your Team" in rendered_html
+    assert "Live Trace" in rendered_html
 
-    # Click "Launch Content Studio" button in Tab 1 and verify ideation renders
+    # Click "Launch Content Studio" button in Workspace and verify ideation renders
     launch_btns = [b for b in at.button if "Launch Content Studio" in b.label]
     assert len(launch_btns) == 1
     launch_btns[0].click().run()
     assert not at.exception
+    assert any("Approve topic" in b.label for b in at.button)
+
+    # Approve first topic and verify full run + live trace render
+    approve_btns = [b for b in at.button if b.label == "Approve topic"]
+    assert len(approve_btns) >= 1
+    approve_btns[0].click().run()
+    assert not at.exception
+    rendered_after = "\n".join(m.value for m in at.markdown)
+    assert "Round 1: 7/10 → Round 2: 9/10" in rendered_after
