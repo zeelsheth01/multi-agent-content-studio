@@ -90,9 +90,13 @@ def test_all_seven_extension_agents() -> None:
     assert sb.voiceover_script
 
 
-def test_streamlit_app_renders_cleanly() -> None:
+def test_streamlit_app_renders_cleanly(monkeypatch) -> None:
     from pathlib import Path
     from streamlit.testing.v1 import AppTest
+
+    # Ensure UI smoke test runs offline in Demo mode even when GEMINI_API_KEY is set in .env
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
 
     app_path = Path(__file__).resolve().parent.parent / "app.py"
     at = AppTest.from_file(str(app_path), default_timeout=20)

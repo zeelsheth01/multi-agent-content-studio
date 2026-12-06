@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+
 from dotenv import load_dotenv
+
+logger = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
@@ -18,11 +22,30 @@ AUDIT_LOG_FILE = DATA_DIR / "audit_log.jsonl"
 LOGS_DIR = BASE_DIR / "logs"
 RUNS_LOG_FILE = LOGS_DIR / "runs.jsonl"
 
+DEPRECATED_MODELS: frozenset[str] = frozenset(
+    {
+        "gemini-2.5-flash",
+        "gemini-2.5-pro",
+        "gemini-2.0-flash",
+        "text-embedding-004",
+        "imagen-3.0-generate-002",
+        "imagen-4.0-generate-001",
+    }
+)
+
+# Official Gemini Developer API paid-tier pricing per 1M tokens (USD)
+# Reference: https://ai.google.dev/gemini-api/docs/pricing
+DEFAULT_MODEL_PRICING_PER_1M_TOKENS: dict[str, dict[str, float]] = {
+    "gemini-3.5-flash-lite": {"input": 0.30, "output": 2.50},
+    "gemini-3.8-flash": {"input": 0.75, "output": 3.75},  # Intro pricing through Dec 31, 2026
+    "gemini-4-hydrogen": {"input": 1.50, "output": 7.50},
+    "gemini-embedding-001": {"input": 0.15, "output": 0.0},
+    "mock": {"input": 0.0, "output": 0.0},
+}
+
 DEFAULT_MODEL_COSTS_PER_1M_TOKENS: dict[str, float] = {
-    "gemini-2.5-flash": 0.35,
-    "gemini-2.5-pro": 2.50,
-    "gemini-2.0-flash": 0.25,
-    "mock": 0.0,
+    model: round((rates["input"] + rates["output"]) / 2.0, 4)
+    for model, rates in DEFAULT_MODEL_PRICING_PER_1M_TOKENS.items()
 }
 
 
@@ -34,17 +57,24 @@ def ensure_data_dirs() -> None:
 
 @dataclass
 class StudioSettings:
-    """Runtime settings for LLM, search, and loop guardrails."""
+    """Runtime settings for LLM, search, token caps, and loop guardrails."""
 
     gemini_api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", "").strip())
-    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-2.5-flash"))
-    gemini_pro_model: str = field(default_factory=lambda: os.getenv("GEMINI_PRO_MODEL", "gemini-2.5-pro"))
-    reviewer_model: str = field(default_factory=lambda: os.getenv("REVIEWER_MODEL", "gemini-2.5-pro").strip())
-    gemini_embed_model: str = field(default_factory=lambda: os.getenv("GEMINI_EMBED_MODEL", "text-embedding-004"))
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip())
+    gemini_pro_model: str = field(default_factory=lambda: os.getenv("GEMINI_PRO_MODEL", "gemini-4-hydrogen").strip())
+    reviewer_model: str = field(default_factory=lambda: os.getenv("REVIEWER_MODEL", "gemini-4-hydrogen").strip())
+    gemini_embed_model: str = field(
+        default_factory=lambda: os.getenv("GEMINI_EMBED_MODEL", "gemini-embedding-001").strip()
+    )
+    gemini_image_model: str = field(
+        default_factory=lambda: os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image").strip()
+    )
     llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "gemini").strip().lower())
     llm_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT_SECONDS", "30.0")))
     llm_max_retries: int = field(default_factory=lambda: int(os.getenv("LLM_MAX_RETRIES", "3")))
     llm_retry_base_delay: float = field(default_factory=lambda: float(os.getenv("LLM_RETRY_BASE_DELAY", "1.0")))
+    max_output_tokens: int = field(default_factory=lambda: int(os.getenv("MAX_OUTPUT_TOKENS", "2048")))
+    thinking_level: str = field(default_factory=lambda: os.getenv("THINKING_LEVEL", "LOW").strip().upper())
     tavily_api_key: str = field(default_factory=lambda: os.getenv("TAVILY_API_KEY", "").strip())
     max_revision_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVISION_ROUNDS", "3")))
     review_pass_threshold: int = field(default_factory=lambda: int(os.getenv("REVIEW_PASS_THRESHOLD", "8")))
@@ -53,15 +83,23 @@ class StudioSettings:
     model_costs_per_1m_tokens: dict[str, float] = field(
         default_factory=lambda: dict(DEFAULT_MODEL_COSTS_PER_1M_TOKENS)
     )
-    default_cost_per_1m_tokens: float = 0.50
+    model_pricing_per_1m_tokens: dict[str, dict[str, float]] = field(
+        default_factory=lambda: {k: dict(v) for k, v in DEFAULT_MODEL_PRICING_PER_1M_TOKENS.items()}
+    )
+    default_cost_per_1m_tokens: float = 1.40
     demo_mode: bool = False
     enable_web_search: bool = True
     enable_image_generation: bool = False
 
-    def estimate_cost_usd(self, model_name: str, tokens: int) -> float:
-        """Estimate USD cost for `tokens` using configurable per-model rates."""
-        rate = self.model_costs_per_1m_tokens.get(model_name, self.default_cost_per_1m_tokens)
-        return round((max(0, tokens) / 1_000_000) * rate, 6)
+    def __post_init__(self) -> None:
+        for attr in ("gemini_model", "gemini_pro_model", "reviewer_model", "gemini_embed_model", "gemini_image_model"):
+            val = getattr(self, attr, "")
+            if val in DEPRECATED_MODELS:
+                logger.warning(
+                    "Configured %s='%s' is deprecated (see https://ai.google.dev/gemini-api/docs/deprecations).",
+                    attr,
+                    val,
+                )
 
     def use_demo_mode(self) -> bool:
         """Return True when explicitly enabled, mock provider selected, or no Gemini API key is configured."""
@@ -70,3 +108,21 @@ class StudioSettings:
         if self.llm_provider == "gemini":
             return not bool(self.gemini_api_key)
         return False
+
+    def estimate_cost_usd(
+        self,
+        model_name: str,
+        tokens: int,
+        *,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+    ) -> float:
+        """Estimate USD cost using input/output token rates when available, else blended rate."""
+        if input_tokens is not None and output_tokens is not None and model_name in self.model_pricing_per_1m_tokens:
+            rates = self.model_pricing_per_1m_tokens[model_name]
+            cost = (max(0, input_tokens) / 1_000_000) * rates["input"] + (
+                max(0, output_tokens) / 1_000_000
+            ) * rates["output"]
+            return round(cost, 6)
+        rate = self.model_costs_per_1m_tokens.get(model_name, self.default_cost_per_1m_tokens)
+        return round((max(0, tokens) / 1_000_000) * rate, 6)

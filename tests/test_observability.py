@@ -12,15 +12,15 @@ from studio.schemas import StudioState
 def test_configurable_model_cost_estimation() -> None:
     settings = StudioSettings(
         model_costs_per_1m_tokens={
-            "gemini-2.5-flash": 0.35,
-            "gemini-2.5-pro": 2.50,
+            "gemini-3.5-flash-lite": 1.40,
+            "gemini-4-hydrogen": 4.50,
             "custom-model": 1.20,
             "mock": 0.0,
         },
         default_cost_per_1m_tokens=0.80,
     )
-    assert settings.estimate_cost_usd("gemini-2.5-flash", 1_000_000) == 0.35
-    assert settings.estimate_cost_usd("gemini-2.5-pro", 1_000_000) == 2.50
+    assert settings.estimate_cost_usd("gemini-3.5-flash-lite", 1_000_000) == 1.40
+    assert settings.estimate_cost_usd("gemini-4-hydrogen", 1_000_000) == 4.50
     assert settings.estimate_cost_usd("custom-model", 500_000) == 0.60
     assert settings.estimate_cost_usd("mock", 8_500) == 0.0
     assert settings.estimate_cost_usd("unknown-model", 1_000_000) == 0.80
@@ -67,10 +67,10 @@ def test_record_telemetry_uses_live_model_cost_and_retries() -> None:
     class FakeLiveLLM:
         settings = StudioSettings(
             gemini_api_key="dummy",
-            model_costs_per_1m_tokens={"gemini-2.5-pro": 4.0},
+            model_costs_per_1m_tokens={"gemini-4-hydrogen": 4.0},
         )
         is_demo = False
-        last_model_used = "gemini-2.5-pro"
+        last_model_used = "gemini-4-hydrogen"
         last_retries = 2
 
     state: StudioState = {"agent_telemetry": []}
@@ -83,7 +83,7 @@ def test_record_telemetry_uses_live_model_cost_and_retries() -> None:
         round_number=2,
     )
     assert len(items) == 1
-    assert items[0]["model"] == "gemini-2.5-pro"
+    assert items[0]["model"] == "gemini-4-hydrogen"
     assert items[0]["retries"] == 2
     assert items[0]["mode"] == "gemini"
     assert items[0]["estimated_cost_usd"] == 0.004

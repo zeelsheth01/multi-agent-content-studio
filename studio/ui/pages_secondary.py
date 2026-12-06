@@ -30,10 +30,16 @@ def render_settings_sidebar(active_pack: PackConfig, active_profile: BrandProfil
             value=not has_key,
             help="Runs offline mock outputs when no Gemini key is active.",
         )
-        gemini_model = st.selectbox("Writer/Core Model", ["gemini-2.5-flash", "gemini-2.5-pro"])
-        reviewer_model = st.selectbox("Reviewer Model", ["gemini-2.5-pro", "gemini-2.5-flash"])
+        gemini_model = st.selectbox(
+            "Writer/Core Model",
+            ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"],
+        )
+        reviewer_model = st.selectbox(
+            "Reviewer Model",
+            ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"],
+        )
         enable_search = st.checkbox("Web Search / Grounding", value=True)
-        enable_images = st.checkbox("Gemini Imagen Generation", value=False)
+        enable_images = st.checkbox("Gemini Image Generation (gemini-3.1-flash-image)", value=False)
         max_revisions = st.slider("Max Review Rounds", 1, 3, 2)
         pass_threshold = st.slider("Pass Threshold (/10)", 6, 9, 8)
         token_budget = st.number_input("Token Budget", min_value=10000, max_value=500000, value=120000, step=10000)

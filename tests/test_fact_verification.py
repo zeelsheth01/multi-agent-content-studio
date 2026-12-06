@@ -121,7 +121,7 @@ def test_editor_node_overrides_llm_self_reported_traceable_ratio() -> None:
     class InflatingEditorLLM:
         settings = StudioSettings(gemini_api_key="dummy", demo_mode=False)
         is_demo = False
-        last_model_used = "gemini-2.5-flash"
+        last_model_used = "gemini-3.5-flash-lite"
         last_retries = 0
 
         def generate_structured(self, **_kwargs):
@@ -177,12 +177,12 @@ def test_reviewer_gate_rejects_below_threshold_and_publisher_blocks_publish(tmp_
     class HighScoringReviewerLLM:
         settings = StudioSettings(
             gemini_api_key="dummy",
-            gemini_model="gemini-2.5-flash",
-            reviewer_model="gemini-2.5-pro",
+            gemini_model="gemini-3.5-flash-lite",
+            reviewer_model="gemini-4-hydrogen",
             min_traceable_fact_ratio=0.80,
         )
         is_demo = False
-        last_model_used = "gemini-2.5-pro"
+        last_model_used = "gemini-4-hydrogen"
         last_retries = 0
 
         def generate_structured(self, *, model_override=None, **_kwargs):
@@ -228,7 +228,7 @@ def test_reviewer_gate_rejects_below_threshold_and_publisher_blocks_publish(tmp_
         },
     }
     rev_out = reviewer_node(state, HighScoringReviewerLLM())  # type: ignore[arg-type]
-    assert seen_model_override == ["gemini-2.5-pro"]
+    assert seen_model_override == ["gemini-4-hydrogen"]
     rev = rev_out["reviewer_result"]
     assert rev["verification_gate_passed"] is False
     assert rev["approved"] is False

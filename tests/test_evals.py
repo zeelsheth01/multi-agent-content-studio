@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from evals.run_evals import DEFAULT_BRIEFS_PATH, load_briefs, run_eval_suite
+from evals.run_evals import DEFAULT_BRIEFS_PATH, estimate_live_budget, load_briefs, run_eval_suite
+from studio.config import StudioSettings
 
 
 def test_briefs_dataset_has_20_briefs_across_all_packs_and_languages() -> None:
@@ -26,6 +27,9 @@ def test_human_ratings_template_has_10_samples() -> None:
     with ratings_path.open("r", encoding="utf-8") as fh:
         rows = list(csv.DictReader(fh))
     assert len(rows) == 10
+    assert {"accuracy_1_to_5", "clarity_1_to_5", "tone_1_to_5", "originality_1_to_5", "cta_1_to_5"}.issubset(
+        set(rows[0].keys())
+    )
 
 
 def test_demo_eval_refuses_to_write_main_live_table(tmp_path: Path) -> None:
@@ -53,3 +57,37 @@ def test_demo_eval_runs_single_pass_vs_full_loop_and_labels_mock(tmp_path: Path)
     assert all(r["revisions_used"] == 2 for r in full)
     assert all(r["reviewer_score"] == 9 for r in full)
     assert "MOCK" in md_path.read_text(encoding="utf-8")
+
+
+def test_eval_reproducibility_metadata_blind_sheet_and_worst_case_estimate(tmp_path: Path) -> None:
+    import json
+
+    sheet = tmp_path / "rating_sheet.md"
+    key = tmp_path / "rating_key.json"
+    csv_path, md_path, rows = run_eval_suite(
+        mode="demo",
+        results_dir=tmp_path,
+        brief_ids=["cr_01_en", "ed_02_hinglish", "sb_03_guj"],
+        write_blind_sheet=True,
+        blind_sheet_path=sheet,
+        blind_key_path=key,
+    )
+    assert len(rows) == 6
+    assert {"writer_model", "reviewer_model", "embed_model", "sdk_version", "run_date_utc", "grounding_dropped"}.issubset(
+        set(rows[0].keys())
+    )
+    sheet_text = sheet.read_text(encoding="utf-8")
+    assert "Sample A" in sheet_text
+    # Blind sheet must NEVER leak scores, ratios, or config hints
+    assert "single_pass" not in sheet_text
+    assert "full_loop" not in sheet_text
+    assert "reviewer_score" not in sheet_text
+    assert "traceable_fact_ratio" not in sheet_text
+
+    key_data = json.loads(key.read_text(encoding="utf-8"))
+    assert len(key_data) == 6
+    assert {item["config"] for item in key_data} == {"single_pass", "full_loop"}
+
+    est = estimate_live_budget(3, StudioSettings())
+    assert est["worst_case"]["estimated_cost_usd"] > est["expected"]["estimated_cost_usd"]
+    assert est["max_output_tokens_cap"] == 2048

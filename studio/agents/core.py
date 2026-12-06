@@ -54,14 +54,20 @@ def _record_telemetry(
     if llm is None:
         model = "deterministic"
         retries = 0
-        mode = "mock" if settings.use_demo_mode() else "gemini"
+        prior = state.get("agent_telemetry") or []
+        if prior:
+            mode = "mock" if all(item.get("mode") == "mock" for item in prior) else "gemini"
+        else:
+            mode = "mock" if settings.use_demo_mode() else "gemini"
         cost = 0.0
     else:
         is_demo = bool(getattr(llm, "is_demo", True))
         model = str(getattr(llm, "last_model_used", "") or ("mock" if is_demo else settings.gemini_model))
         retries = int(getattr(llm, "last_retries", 0) or 0)
         mode = "mock" if is_demo else "gemini"
-        cost = settings.estimate_cost_usd(model, tokens)
+        in_tok = getattr(llm, "last_input_tokens", None)
+        out_tok = getattr(llm, "last_output_tokens", None)
+        cost = settings.estimate_cost_usd(model, tokens, input_tokens=in_tok, output_tokens=out_tok)
     entry = AgentCallTelemetry(
         agent=agent,
         model=model,

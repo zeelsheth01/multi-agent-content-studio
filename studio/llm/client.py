@@ -34,6 +34,8 @@ class LLMProvider(ABC):
     last_grounding_dropped: bool = False
     last_retries: int = 0
     last_model_used: str = ""
+    last_input_tokens: int | None = None
+    last_output_tokens: int | None = None
 
     @abstractmethod
     def generate_structured(
@@ -67,6 +69,8 @@ class MockDemoProvider(LLMProvider):
         self.last_grounding_dropped = False
         self.last_retries = 0
         self.last_model_used = "mock"
+        self.last_input_tokens = 0
+        self.last_output_tokens = 0
 
     def generate_structured(
         self,
@@ -154,6 +158,8 @@ class GeminiProvider(LLMProvider):
         self.last_grounding_dropped = False
         self.last_retries = 0
         self.last_model_used = settings.gemini_model
+        self.last_input_tokens = None
+        self.last_output_tokens = None
         self._sleep = sleep_fn
         if genai_client is not None:
             self._client = genai_client
@@ -207,7 +213,13 @@ class GeminiProvider(LLMProvider):
             "response_mime_type": "application/json",
             "response_schema": response_model,
             "temperature": 0.4,
+            "max_output_tokens": max(256, int(self.settings.max_output_tokens)),
         }
+        thinking_level = (self.settings.thinking_level or "").strip().upper()
+        if thinking_level and thinking_level in {"MINIMAL", "LOW", "MEDIUM", "HIGH"}:
+            config_kwargs["thinking_config"] = types.ThinkingConfig(
+                thinking_level=types.ThinkingLevel(thinking_level)
+            )
         using_search = bool(use_search and self.settings.enable_web_search)
         if using_search:
             config_kwargs["tools"] = [{"google_search": {}}]
@@ -242,13 +254,19 @@ class GeminiProvider(LLMProvider):
             return response, grounding_dropped, retries
 
     @staticmethod
-    def _extract_tokens(response: Any, prompt: str) -> int:
+    def _extract_tokens(response: Any, prompt: str) -> tuple[int, int | None, int | None]:
         usage = getattr(response, "usage_metadata", None)
         if usage is not None:
+            prompt_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
+            cand_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
+            think_tok = int(getattr(usage, "thoughts_token_count", 0) or 0)
+            out_tok = cand_tok + think_tok
             total = int(getattr(usage, "total_token_count", 0) or 0)
-            if total > 0:
-                return total
-        return max(400, len(prompt) // 4 + len(getattr(response, "text", "") or "") // 4)
+            if total > 0 or prompt_tok > 0 or out_tok > 0:
+                resolved_total = total if total > 0 else (prompt_tok + out_tok)
+                return resolved_total, (prompt_tok if prompt_tok > 0 else None), (out_tok if out_tok > 0 else None)
+        est = max(400, len(prompt) // 4 + len(getattr(response, "text", "") or "") // 4)
+        return est, None, None
 
     @staticmethod
     def _parse_response(response: Any, response_model: type[T]) -> T:
@@ -281,13 +299,15 @@ class GeminiProvider(LLMProvider):
             response_model=response_model,
             use_search=use_search,
         )
-        total_tokens = self._extract_tokens(response, user_prompt)
+        total_tokens, in_tok, out_tok = self._extract_tokens(response, user_prompt)
         total_retries = retries
 
         try:
             result = self._parse_response(response, response_model)
             self.last_grounding_dropped = dropped
             self.last_retries = total_retries
+            self.last_input_tokens = in_tok
+            self.last_output_tokens = out_tok
             return result, total_tokens
         except (json.JSONDecodeError, ValidationError, TypeError) as first_err:
             logger.warning(
@@ -307,10 +327,13 @@ class GeminiProvider(LLMProvider):
                 response_model=response_model,
                 use_search=False,
             )
-            total_tokens += self._extract_tokens(repair_resp, repair_prompt)
+            r_tot, r_in, r_out = self._extract_tokens(repair_resp, repair_prompt)
+            total_tokens += r_tot
             total_retries += 1 + retries2
             self.last_grounding_dropped = dropped or dropped2
             self.last_retries = total_retries
+            self.last_input_tokens = (in_tok + r_in) if (in_tok is not None and r_in is not None) else None
+            self.last_output_tokens = (out_tok + r_out) if (out_tok is not None and r_out is not None) else None
             try:
                 return self._parse_response(repair_resp, response_model), total_tokens
             except (json.JSONDecodeError, ValidationError, TypeError) as second_err:
@@ -338,20 +361,26 @@ class GeminiProvider(LLMProvider):
     def generate_image(self, prompt: str, output_path: Path) -> str:
         if not self.settings.enable_image_generation:
             return ""
+        from google.genai import types  # type: ignore
+
         api_error_cls = _get_api_error_cls()
         try:
             result, _ = self._call_with_retry(
-                lambda: self._client.models.generate_images(
-                    model="imagen-3.0-generate-002",
-                    prompt=prompt,
-                    config={"number_of_images": 1},
+                lambda: self._client.models.generate_content(
+                    model=self.settings.gemini_image_model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(response_modalities=["IMAGE"]),
                 )
             )
-            if result.generated_images:
-                img = result.generated_images[0].image
-                output_path.parent.mkdir(parents=True, exist_ok=True)
-                img.save(str(output_path))
-                return str(output_path)
+            candidates = getattr(result, "candidates", None) or []
+            for cand in candidates:
+                parts = getattr(getattr(cand, "content", None), "parts", None) or []
+                for part in parts:
+                    inline = getattr(part, "inline_data", None)
+                    if inline and getattr(inline, "data", None):
+                        output_path.parent.mkdir(parents=True, exist_ok=True)
+                        output_path.write_bytes(inline.data)
+                        return str(output_path)
         except (
             api_error_cls,
             TimeoutError,
@@ -417,6 +446,16 @@ class StudioLLMClient:
     def last_model_used(self) -> str:
         """Return model name (or 'mock') used in the most recent call."""
         return self.provider.last_model_used or ("mock" if self.is_demo else self.settings.gemini_model)
+
+    @property
+    def last_input_tokens(self) -> int | None:
+        """Return input token count from the most recent structured generation call."""
+        return self.provider.last_input_tokens
+
+    @property
+    def last_output_tokens(self) -> int | None:
+        """Return output token count (including thinking tokens) from the most recent call."""
+        return self.provider.last_output_tokens
 
     def generate_structured(
         self,

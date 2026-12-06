@@ -16,7 +16,7 @@ flowchart TD
     Writer --> Editor["Editor Agent<br/>(Deterministic URL Check + Polish)"]
     Editor --> Reviewer["Reviewer / Critic Agent<br/>(Separate REVIEWER_MODEL + Rubric)"]
     Reviewer -->|"Score < 8 & Within Rounds/Budget"| Writer
-    Reviewer -->|"Score >= 8 or Guardrail Hit"| Designer["Designer Agent<br/>(Consistent Style Prompts / Imagen)"]
+    Reviewer -->|"Score >= 8 or Guardrail Hit"| Designer["Designer Agent<br/>(Consistent Style Prompts / Gemini Image)"]
     Designer --> Publisher["Publisher Agent<br/>(Markdown, WP HTML, ZIP)"]
     Publisher --> CP2{"Human Checkpoint 2<br/>(Final Sign-Off & Audit Log)"}
 
@@ -39,7 +39,7 @@ See [DECISIONS.md](DECISIONS.md) for trade-offs behind LangGraph vs. CrewAI, Gem
 
 > **Transparency Note:** **Offline / Demo Mode uses deterministic mock outputs** implemented in [`studio/llm/demo_responses.py`](studio/llm/demo_responses.py). It does **not** call an LLM API. Instead, it exercises the real LangGraph `StateGraph` transitions, round-2 draft editing loop, pure-Python TF-IDF RAG retrieval, `#ad` compliance checks, per-agent telemetry (`logs/runs.jsonl`), and Markdown/HTML/ZIP exporters so CI and reviewers can test the full workflow with zero API keys.
 >
-> When you supply a `GEMINI_API_KEY` (via `.env` or the Streamlit sidebar) and disable Demo Mode, [`StudioLLMClient`](studio/llm/client.py) switches to live **Google Gemini** (`gemini-2.5-flash` / `REVIEWER_MODEL=gemini-2.5-pro`) with exponential-backoff retries, request timeouts, bounded JSON repair retries, optional Google Search grounding / Tavily search, and live HTTP URL citation verification.
+> When you supply a `GEMINI_API_KEY` (via `.env` or the Streamlit sidebar) and disable Demo Mode, [`StudioLLMClient`](studio/llm/client.py) switches to live **Google Gemini** (`gemini-3.5-flash-lite` / `REVIEWER_MODEL=gemini-4-hydrogen`, `gemini-embedding-001` for RAG) with exponential-backoff retries, request timeouts, bounded JSON repair retries, output/thinking token caps (`MAX_OUTPUT_TOKENS=2048`, `THINKING_LEVEL=LOW`), optional Google Search grounding / Tavily search, and live HTTP URL citation verification.
 
 ---
 
@@ -89,10 +89,21 @@ Executed via `python evals/run_evals.py --mode demo` across all **20 briefs** in
 
 To run the live evaluation safely starting with a 3-brief estimate:
 ```bash
-python evals/run_evals.py --mode live --limit 3 --estimate-only
-python evals/run_evals.py --mode live --limit 3
+python evals/run_evals.py --mode live --brief-ids cr_01_en,ed_02_hinglish,sb_03_guj --estimate-only
+python evals/run_evals.py --mode live --brief-ids cr_01_en,ed_02_hinglish,sb_03_guj --blind-sheet
 python evals/run_evals.py --mode live --write-main
 ```
+
+### 3. Model Lifecycle, Pricing References & Free-Tier Privacy Notice
+- **Active Defaults:** `GEMINI_MODEL=gemini-3.5-flash-lite` (`$0.30` input / `$2.50` output per 1M tokens), `REVIEWER_MODEL=gemini-4-hydrogen` (`$1.50` input / `$7.50` output per 1M tokens; Free Tier `$0`), `GEMINI_EMBED_MODEL=gemini-embedding-001` (`$0.15` input per 1M tokens), `GEMINI_IMAGE_MODEL=gemini-3.1-flash-image` (image generation disabled by default).
+- **Deprecated Models Removed:** Legacy `gemini-2.5-flash` and `gemini-2.5-pro` (deprecated; auto-routed starting Dec 1, 2026), `text-embedding-004` (shut down Jan 14, 2026), and legacy Imagen 3/4 endpoints (`imagen-3.0-*` shut down Nov 10, 2025) are prohibited as defaults and tested against regression.
+- **Official References:**
+  - Deprecations & shutdown dates: https://ai.google.dev/gemini-api/docs/deprecations
+  - Model pricing: https://ai.google.dev/gemini-api/docs/pricing
+  - Models & capabilities: https://ai.google.dev/gemini-api/docs/models
+  - Rate limits: https://ai.google.dev/gemini-api/docs/rate-limits
+  - API key setup: https://aistudio.google.com/docs/api-key.md
+- **Free-Tier Data Usage:** On the Google Gemini Free Tier, prompts and outputs may be used by Google to improve its products. Accordingly, **only synthetic briefs** (`evals/briefs.jsonl`, `evals/golden_cases.jsonl`) are used for evaluations—never private client data.
 
 ### 3. Golden Dataset & Judge Calibration
 [`evals/golden_cases.jsonl`](evals/golden_cases.jsonl) holds **15 synthetic test cases (not human-validated)** across all 5 Packs and English, Hinglish, and Gujarati—covering known-good drafts, hallucinated stats, dead URLs, missing `#ad` disclosures, and weak CTAs. [`evals/calibrate_judge.py`](evals/calibrate_judge.py) checks golden pass/fail match rates and joins completed [`evals/human_ratings.csv`](evals/human_ratings.csv) rows (`>= 10` required; prints `not enough human ratings` otherwise) to compute **Pearson `r`**, **Spearman `rho`**, **MAE**, **mean bias (`judge - human`)**, **pass/fail agreement**, and **Cohen's `kappa`**.
@@ -113,9 +124,9 @@ python evals/calibrate_judge.py --mode live
 ## Limitations and Risks
 
 - **Hallucinated sources & claim verification limits:** Live `extract_draft_claims` + `verify_citations` ([`studio/tools/web_search.py`](studio/tools/web_search.py)) inspects `edited_body` for **numbers, prices, percentages, dates, specs, and `[Fx]` citations**, checks each `[Fx]` sentence against its matching research fact and fetched HTTP URL (`< 400`, `difflib` + Unicode Devanagari/Gujarati token match), flags uncited factual sentences as `unverified`, and enforces `MIN_TRACEABLE_FACT_RATIO` (`0.80`) in `reviewer_node` (blocking `ready_for_publish` if unverified claims remain). **What it can miss:** purely qualitative assertions without numbers/tags (e.g., *"the camera feels smooth"*), heavily paraphrased claims, JS-rendered SPAs, or paywalled pages. In Demo Mode, mock facts are labeled `mock_skipped` and **never** counted as verified (`0%`), while the live gate is skipped.
-- **Self-grading bias:** Using a separate `REVIEWER_MODEL` (`gemini-2.5-pro`) for the Reviewer reduces single-model self-grading bias relative to the Writer (`gemini-2.5-flash`), but LLM-as-judge scores still correlate imperfectly with human editorial judgment—requiring spot-check calibration via [`evals/human_ratings.csv`](evals/human_ratings.csv).
+- **Self-grading bias:** Using `REVIEWER_MODEL` (`gemini-4-hydrogen`) for the Reviewer means evaluation uses **a different model version from the same vendor** rather than the Writer (`gemini-3.5-flash-lite`), which helps reduce single-model self-grading bias—though same-vendor biases still remain, requiring spot-check calibration via [`evals/human_ratings.csv`](evals/human_ratings.csv).
 - **Regional language quality (Hinglish & Gujarati):** The Localization agent runs back-translation fact checks and outputs `.srt` subtitles, but idiomatic Hinglish phrasing, Gujarati script nuance, and cultural tone still benefit from native-speaker review before publishing.
-- **Privacy & multi-tenant isolation:** Agency client documents and RAG indices are stored separately on disk under `data/profiles/<profile_id>/`. However, running in live mode sends selected prompts and retrieved snippets to third-party APIs (Google Gemini, optional Tavily), and the local Streamlit UI does not ship authentication or encryption-at-rest for enterprise multi-tenant hosting.
+- **Privacy & multi-tenant isolation:** Agency client documents and RAG indices are stored separately on disk under `data/profiles/<profile_id>/`. However, running in live mode sends selected prompts and retrieved snippets to third-party APIs (Google Gemini, optional Tavily), Google Free Tier traffic may be used by Google for product improvement (so evaluations use synthetic briefs only), and the local Streamlit UI does not ship authentication or encryption-at-rest for enterprise multi-tenant hosting.
 - **Voice-cloning consent & compliance:** Product specs mention optional creator voice cloning; this codebase intentionally outputs **TTS voiceover scripts and `.srt` subtitles only** and does not perform voice synthesis/cloning so creators retain explicit consent and rights control.
 
 ---
@@ -129,7 +140,7 @@ python evals/calibrate_judge.py --mode live
 - **Writer:** Drafts and revises content (receiving prior edited draft + Reviewer feedback on round 2+) strictly grounded in verified facts.
 - **Editor:** Polishes copy and verifies claims deterministically against cited source URLs / RAG corpus.
 - **Reviewer (Critic):** Scores 1–10 on accuracy, clarity, tone match, originality, and CTA strength using `REVIEWER_MODEL`; routes back to Writer within `MAX_REVISION_ROUNDS` & `DEFAULT_TOKEN_BUDGET`.
-- **Designer:** Enforces a fixed brand visual style prefix across prompts and supports optional Gemini Imagen generation.
+- **Designer:** Enforces a fixed brand visual style prefix across prompts and supports optional native Gemini image generation (`gemini-3.1-flash-image`, off by default).
 - **Publisher:** Exports Markdown, WordPress HTML, Buffer CSV, `.srt` subtitles, and a `.zip` bundle ([`studio/tools/exporter.py`](studio/tools/exporter.py)).
 
 ### 7 Extension Agents ([`studio/agents/extensions.py`](studio/agents/extensions.py))

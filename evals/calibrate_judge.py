@@ -271,7 +271,10 @@ def _load_eval_lookup(results_dir: Path, eval_csv: Path | None = None) -> tuple[
     if eval_csv is not None:
         files = [eval_csv] if eval_csv.exists() else []
     else:
-        live_files = sorted(results_dir.glob("live_*.csv"), reverse=True)
+        live_files = sorted(
+            list(results_dir.glob("LIVE_*.csv")) + list(results_dir.glob("live_*.csv")),
+            reverse=True,
+        )
         files = live_files if live_files else sorted(results_dir.glob("MOCK_*.csv"), reverse=True)
 
     source_name = files[0].name if files else "none"
