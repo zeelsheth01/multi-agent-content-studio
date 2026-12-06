@@ -15,12 +15,14 @@ from studio.tools.exporter import export_package_bundle
 from studio.ui.components import (
     compute_agent_statuses,
     copyable_text_block,
-    render_empty_state,
+    render_assistant_header,
+    render_hero_greeting,
     render_live_trace,
     render_loading_skeleton,
     render_score_ring,
     render_source_cards,
     render_team_rail,
+    render_user_message_bubble,
     show_friendly_error,
 )
 from studio.ui.extensions_tabs import (
@@ -76,12 +78,40 @@ def render_workspace(
     team_slot: Any,
     trace_slot: Any,
 ) -> None:
-    """Render the Center Workspace column."""
+    """Render the Center Workspace column in a ChatGPT-inspired conversation flow."""
     pack_id: PackId = active_pack.pack_id
     profile_id = active_profile.profile_id
+    core = st.session_state.get("core_state")
 
-    st.markdown('<div class="ac-panel-header">Workspace · Brief Composer</div>', unsafe_allow_html=True)
-    chip_labels = [f"Sample #{i + 1}: {s[:46]}..." for i, s in enumerate(active_pack.sample_briefs)]
+    if not core:
+        render_hero_greeting(active_pack.name, active_profile.display_name)
+    else:
+        top_l, top_r = st.columns([3.0, 1.0])
+        with top_l:
+            st.markdown('<div class="ac-panel-header">Studio Thread</div>', unsafe_allow_html=True)
+        with top_r:
+            if st.button("＋ New brief", use_container_width=True):
+                st.session_state["core_state"] = None
+                st.session_state["brief_input"] = ""
+                st.session_state["last_chip_applied"] = None
+                st.rerun()
+
+    with st.container(border=True):
+        brief_text = st.text_area(
+            "Ask your virtual content team",
+            value=st.session_state["brief_input"] or active_pack.sample_briefs[0],
+            height=88,
+            placeholder="Message Content Studio — describe your topic, audience, format, and tone...",
+            label_visibility="collapsed",
+        )
+        st.session_state["brief_input"] = brief_text
+        b1, b2 = st.columns([1.6, 0.9])
+        with b1:
+            require_cp = st.checkbox("Human checkpoints (Topic + Final sign-off)", value=True)
+        with b2:
+            launch_btn = st.button("↑ Launch Content Studio", type="primary", use_container_width=True)
+
+    chip_labels = [f"✦ {s[:52]}..." for s in active_pack.sample_briefs]
     picked_chip = st.pills(
         "Sample Briefs",
         options=chip_labels,
@@ -94,21 +124,7 @@ def render_workspace(
         if st.session_state.get("last_chip_applied") != picked_chip:
             st.session_state["brief_input"] = active_pack.sample_briefs[idx]
             st.session_state["last_chip_applied"] = picked_chip
-
-    with st.container(border=True):
-        brief_text = st.text_area(
-            "Ask your virtual content team",
-            value=st.session_state["brief_input"] or active_pack.sample_briefs[0],
-            height=96,
-            placeholder="Describe your topic, audience, format, and tone...",
-            label_visibility="collapsed",
-        )
-        st.session_state["brief_input"] = brief_text
-        b1, b2 = st.columns([1.4, 1.0])
-        with b1:
-            require_cp = st.checkbox("Human checkpoints (Topic + Final sign-off)", value=True)
-        with b2:
-            launch_btn = st.button("🚀 Launch Content Studio", type="primary", use_container_width=True)
+            st.rerun()
 
     if launch_btn and brief_text.strip():
         try:
@@ -131,11 +147,10 @@ def render_workspace(
 
     core = st.session_state.get("core_state")
     if not core:
-        render_empty_state(
-            "Mission Control Ready",
-            "Pick a sample chip above or type your own brief, then click Launch Content Studio.",
-        )
         return
+
+    render_user_message_bubble(core.get("brief") or brief_text)
+    render_assistant_header("demo" if settings.use_demo_mode() else settings.gemini_model, core.get("run_id", ""))
 
     if core.get("grounding_dropped"):
         st.warning(

@@ -114,7 +114,7 @@ else:
         "analytics": st.session_state.get("analytics_out"),
         "storyboard": st.session_state.get("storyboard_out"),
     }
-    col_left, col_center, col_right = st.columns([0.95, 2.35, 1.1], gap="medium")
+    col_left, col_center, col_right = st.columns([0.85, 2.55, 1.0], gap="medium")
     with col_left:
         team_slot = st.empty()
         with team_slot.container():

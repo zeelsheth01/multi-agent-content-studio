@@ -29,25 +29,69 @@ EXTENSION_AGENTS: list[tuple[str, str, str, str]] = [
 ]
 
 
+_SPARKLE_SVG = (
+    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+    '<path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3z"/>'
+    "</svg>"
+)
+
+
 def render_top_header(is_demo: bool, model_name: str, pack_name: str, profile_name: str) -> None:
-    """Render the Agent Console top header with always-visible LIVE / DEMO mode badge."""
+    """Render a minimal ChatGPT-style top bar with model pill and LIVE / DEMO status."""
     if is_demo:
         badge_html = '<span class="ac-badge ac-badge-demo">● DEMO · mock outputs</span>'
     else:
         safe_model = html.escape(model_name)
-        badge_html = f'<span class="ac-badge ac-badge-live">● LIVE · Gemini ({safe_model})</span>'
+        badge_html = f'<span class="ac-badge ac-badge-live">● {safe_model}</span>'
 
     st.markdown(
         f"""
         <div class="ac-topbar">
           <div class="ac-brand">
-            <span class="ac-logo">⚡</span>
+            <span class="ac-logo">{_SPARKLE_SVG}</span>
             <div>
-              <div class="ac-title">Multi-Agent Content Studio <span class="ac-mono" style="font-size:0.75rem;color:var(--ac-muted);">// Agent Console</span></div>
+              <div class="ac-title">Content Studio</div>
               <div class="ac-subtitle">{html.escape(pack_name)} · {html.escape(profile_name)}</div>
             </div>
           </div>
           <div>{badge_html}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_hero_greeting(pack_name: str, profile_name: str) -> None:
+    """Render ChatGPT's centered greeting prompt above the composer."""
+    st.markdown(
+        f"""
+        <div class="ac-hero">
+          <div class="ac-hero-title">What are we creating today?</div>
+          <div class="ac-hero-sub">{html.escape(pack_name)} · Brand voice: <strong>{html.escape(profile_name)}</strong></div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_user_message_bubble(brief_text: str) -> None:
+    """Render the submitted user brief as a right-aligned ChatGPT message bubble."""
+    safe = html.escape(brief_text).replace("\n", "<br/>")
+    st.markdown(
+        f'<div class="ac-user-row"><div class="ac-user-bubble">{safe}</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def render_assistant_header(model_name: str, run_id: str) -> None:
+    """Render the left-aligned ChatGPT assistant header above generated pipeline output."""
+    st.markdown(
+        f"""
+        <div class="ac-assistant-head">
+          <span class="ac-assistant-avatar">{_SPARKLE_SVG}</span>
+          <span class="ac-assistant-label">Content Studio</span>
+          <span class="ac-assistant-meta">{html.escape(model_name)} · {html.escape(run_id)}</span>
         </div>
         """,
         unsafe_allow_html=True,
