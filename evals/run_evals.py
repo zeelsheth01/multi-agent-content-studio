@@ -16,10 +16,10 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from studio.config import StudioSettings
-from studio.graph.workflow import run_core_ideation
-from studio.packs.profiles import ensure_seed_profiles
-from studio.schemas import PackId
+from studio.config import StudioSettings  # noqa: E402
+from studio.graph.workflow import run_core_ideation  # noqa: E402
+from studio.packs.profiles import ensure_seed_profiles  # noqa: E402
+from studio.schemas import PackId  # noqa: E402
 
 DEFAULT_BRIEFS_PATH = ROOT_DIR / "evals" / "briefs.jsonl"
 RESULTS_DIR = ROOT_DIR / "evals" / "results"

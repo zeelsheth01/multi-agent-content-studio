@@ -7,7 +7,6 @@ import html
 import io
 import json
 import zipfile
-from pathlib import Path
 from typing import Any
 
 from studio.config import RUNS_DIR, ensure_data_dirs
@@ -81,13 +80,13 @@ def format_wordpress_html(title: str, markdown_body: str, caption: str, cta: str
 
     return "\n".join(
         [
-            f"<article>",
+            "<article>",
             f"  <h1>{html.escape(title)}</h1>",
             *[f"  {p}" for p in paragraphs],
-            f"  <hr/>",
+            "  <hr/>",
             f"  <p><strong>Social Caption:</strong> {html.escape(caption)}</p>",
             f"  <p><strong>CTA:</strong> {html.escape(cta)}</p>",
-            f"</article>",
+            "</article>",
         ]
     )
 

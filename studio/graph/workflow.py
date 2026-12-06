@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from typing import Any, Literal
+from typing import Literal
 
 from langgraph.graph import END, START, StateGraph
 
@@ -22,6 +22,20 @@ from studio.config import StudioSettings
 from studio.llm.client import StudioLLMClient
 from studio.metrics import append_audit_entry, append_run_log, record_run_metric
 from studio.schemas import AgentCallTelemetry, AuditEntry, PackId, RunMetric, StudioState
+
+
+def should_revise(state: StudioState, settings: StudioSettings) -> Literal["writer", "designer"]:
+    """Decide whether Reviewer loops back to Writer or proceeds to Designer."""
+    reviewer = state.get("reviewer_result") or {}
+    approved = bool(reviewer.get("approved", False))
+    rev_round = int(state.get("revision_round", 0))
+    max_rev = int(state.get("max_revisions", settings.max_revision_rounds))
+    tokens_used = int(state.get("tokens_used", 0))
+    token_budget = int(state.get("token_budget", settings.token_budget))
+
+    if not approved and rev_round < max_rev and tokens_used < token_budget:
+        return "writer"
+    return "designer"
 
 
 def build_studio_graph(settings: StudioSettings):
@@ -50,16 +64,7 @@ def build_studio_graph(settings: StudioSettings):
         return "researcher"
 
     def after_reviewer_router(state: StudioState) -> Literal["writer", "designer"]:
-        reviewer = state.get("reviewer_result") or {}
-        approved = bool(reviewer.get("approved", False))
-        rev_round = int(state.get("revision_round", 0))
-        max_rev = int(state.get("max_revisions", settings.max_revision_rounds))
-        tokens_used = int(state.get("tokens_used", 0))
-        token_budget = int(state.get("token_budget", settings.token_budget))
-
-        if not approved and rev_round < max_rev and tokens_used < token_budget:
-            return "writer"
-        return "designer"
+        return should_revise(state, settings)
 
     graph.add_conditional_edges(
         START,

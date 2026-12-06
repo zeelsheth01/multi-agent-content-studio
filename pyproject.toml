@@ -1,0 +1,17 @@
+[project]
+name = "multi-agent-content-studio"
+version = "0.1.0"
+description = "Multi-Agent Content Studio built with LangGraph, Google Gemini, RAG, and Streamlit."
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 115
+target-version = "py312"
+extend-exclude = ["data", "logs", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
