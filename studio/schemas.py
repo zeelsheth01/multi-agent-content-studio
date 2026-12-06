@@ -140,8 +140,11 @@ class ClaimVerification(BaseModel):
     """Fact-check verdict for a single claim in the draft."""
 
     claim: str
-    status: Literal["verified", "unverified", "corrected"]
+    status: Literal["verified", "unverified", "corrected", "mock_skipped"]
     matched_fact_id: str = ""
+    source_url: str = ""
+    http_status: int | None = None
+    fuzzy_score: float = 0.0
     note: str = ""
 
 
@@ -156,6 +159,7 @@ class FactCheckReport(BaseModel):
     verifications: list[ClaimVerification] = Field(default_factory=list)
     flagged_issues: list[str] = Field(default_factory=list)
     traceable_fact_ratio: float = 1.0
+    verification_mode: str = "deterministic_url_check"
 
 
 class VisualAssetSpec(BaseModel):

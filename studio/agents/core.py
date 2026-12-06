@@ -14,6 +14,7 @@ from studio.packs.registry import get_pack
 from studio.rag.store import ProfileRAGStore
 from studio.schemas import (
     AgentCallTelemetry,
+    ClaimVerification,
     DesignerOutput,
     DraftContent,
     FactCheckReport,
@@ -29,7 +30,7 @@ from studio.tools.exporter import (
     format_markdown_bundle,
     format_wordpress_html,
 )
-from studio.tools.web_search import read_webpage, search_tavily
+from studio.tools.web_search import read_webpage, search_tavily, verify_citations
 
 
 def _append_log(state: StudioState, message: str) -> list[str]:
@@ -322,8 +323,12 @@ def writer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
     }
 
 
-def editor_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
-    """Editor: polishes grammar/tone and verifies every claim against Researcher notes."""
+def editor_node(
+    state: StudioState,
+    llm: StudioLLMClient,
+    citation_fetcher: Any = None,
+) -> dict[str, Any]:
+    """Editor: polishes grammar/tone and verifies claims deterministically against source URLs."""
     t0 = time.perf_counter()
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
@@ -333,7 +338,7 @@ def editor_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
     system_prompt = (
         "You are the Editor and Fact-Checker agent. Fix grammar, pacing, structure, and brand tone. "
         "Check every factual claim, price, and statistic against the verified research facts and onboarding data. "
-        "Remove or flag any claim that cannot be verified, and compute traceable_fact_ratio (0.0 to 1.0)."
+        "Remove or flag any claim that cannot be verified."
     )
     user_prompt = (
         f"PACK_ID: {pack.pack_id}\n"
@@ -353,12 +358,38 @@ def editor_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
         user_prompt=user_prompt,
         response_model=FactCheckReport,
     )
+
+    internal_corpus = "\n".join(
+        [
+            json.dumps(profile.onboarding_data),
+            profile.brand_guidelines,
+            "\n".join(research.get("rag_voice_snippets", [])),
+        ]
+    )
+    allow_network = (not bool(getattr(llm, "is_demo", False))) or (citation_fetcher is not None)
+    raw_verifications, verified_ratio, url_issues, verification_mode = verify_citations(
+        research.get("facts", []),
+        cited_fact_ids=draft.get("cited_fact_ids", []),
+        internal_corpus=internal_corpus,
+        allow_network=allow_network,
+        fetcher=citation_fetcher,
+    )
+    # Deterministic ratio and verification records replace the LLM's self-reported score
+    report.traceable_fact_ratio = verified_ratio
+    report.verification_mode = verification_mode
+    if raw_verifications:
+        report.verifications = [ClaimVerification.model_validate(v) for v in raw_verifications]
+    for issue in url_issues:
+        if issue not in report.flagged_issues:
+            report.flagged_issues.append(issue)
+
     return {
         "fact_check_report": report.model_dump(),
         "tokens_used": int(state.get("tokens_used", 0)) + tokens,
         "agent_logs": _append_log(
             state,
-            f"Editor: Applied {len(report.changes_made)} edits; traceable fact ratio = {report.traceable_fact_ratio:.0%}.",
+            f"Editor: Applied {len(report.changes_made)} edits; verified traceable ratio = "
+            f"{report.traceable_fact_ratio:.0%} ({verification_mode}).",
         ),
         "agent_telemetry": _record_telemetry(
             state,
@@ -372,13 +403,15 @@ def editor_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
 
 
 def reviewer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
-    """Reviewer (Critic): scores draft 1-10 against rubric + compliance and decides pass/rewrite."""
+    """Reviewer (Critic): scores draft 1-10 against rubric + compliance using a separate REVIEWER_MODEL."""
     t0 = time.perf_counter()
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
     fact_report = state.get("fact_check_report") or {}
     rev_round = int(state.get("revision_round", 0))
     threshold = int(state.get("pass_threshold", 8))
+    llm_settings = getattr(llm, "settings", None)
+    reviewer_model = getattr(llm_settings, "reviewer_model", "") or None
 
     system_prompt = (
         "You are the Reviewer (Critic) agent acting as an LLM-as-judge. "
@@ -398,6 +431,7 @@ def reviewer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
         f"EDITED_BODY: {fact_report.get('edited_body', '')}\n"
         f"EDITED_CAPTION: {fact_report.get('edited_caption', '')}\n"
         f"EDITED_CTA: {fact_report.get('edited_cta', '')}\n"
+        f"VERIFIED_TRACEABLE_RATIO: {fact_report.get('traceable_fact_ratio', 1.0)}\n"
         f"EDITOR_FLAGGED_ISSUES: {json.dumps(fact_report.get('flagged_issues', []))}\n"
     )
     result, tokens = llm.generate_structured(
@@ -405,6 +439,7 @@ def reviewer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
         system_prompt=system_prompt,
         user_prompt=user_prompt,
         response_model=ReviewerResult,
+        model_override=reviewer_model,
     )
     result.approved = result.score >= threshold and result.compliance_passed
 

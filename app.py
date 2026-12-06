@@ -75,6 +75,7 @@ def _build_settings(
     *,
     api_key: str,
     model: str,
+    reviewer_model: str,
     demo_mode: bool,
     enable_search: bool,
     enable_images: bool,
@@ -86,6 +87,7 @@ def _build_settings(
     if api_key.strip():
         base.gemini_api_key = api_key.strip()
     base.gemini_model = model
+    base.reviewer_model = reviewer_model
     base.demo_mode = demo_mode
     base.enable_web_search = enable_search
     base.enable_image_generation = enable_images
@@ -201,7 +203,12 @@ with st.sidebar:
         value=not has_key,
         help="Runs the full LangGraph pipeline locally with realistic pack outputs when no Gemini key is active.",
     )
-    gemini_model = st.selectbox("Gemini Model", ["gemini-2.5-flash", "gemini-2.5-pro"])
+    gemini_model = st.selectbox("Writer/Core Gemini Model", ["gemini-2.5-flash", "gemini-2.5-pro"])
+    reviewer_model = st.selectbox(
+        "Reviewer Model (Bias Reduction)",
+        ["gemini-2.5-pro", "gemini-2.5-flash"],
+        help="Use a different model for the Reviewer than the Writer to reduce self-grading bias.",
+    )
     enable_search = st.checkbox("Enable Web Search / Grounding", value=True)
     enable_images = st.checkbox("Enable Gemini Imagen Generation", value=False)
     max_revisions = st.slider("Max Reviewer Loop Rounds", 1, 3, 2)
@@ -211,6 +218,7 @@ with st.sidebar:
     settings = _build_settings(
         api_key=api_key_input,
         model=gemini_model,
+        reviewer_model=reviewer_model,
         demo_mode=force_demo,
         enable_search=enable_search,
         enable_images=enable_images,
@@ -397,7 +405,12 @@ with tabs[0]:
                 delta=f"History: {' → '.join(str(s) for s in core.get('score_history', []))}",
             )
             m2.metric("Revision Rounds", len(core.get("score_history", [])))
-            m3.metric("Traceable Facts", f"{float(fact_report.get('traceable_fact_ratio', 1.0)):.0%}")
+            v_mode = fact_report.get("verification_mode", "deterministic_url_check")
+            m3.metric(
+                "Traceable Facts",
+                f"{float(fact_report.get('traceable_fact_ratio', 1.0)):.0%}",
+                delta="MOCK (URL check skipped)" if v_mode == "mock_skipped" else "URL Verified",
+            )
             m4.metric("Tokens Used", f"{core.get('tokens_used', 0):,}")
 
             left_col, right_col = st.columns([1.6, 1.0])
