@@ -220,7 +220,7 @@ with st.sidebar:
     )
 
     if settings.use_demo_mode():
-        st.info("Running in **Demo Mode** (no API cost). Add `GEMINI_API_KEY` to switch to live Gemini.")
+        st.info("Running in **MOCK / Offline Demo Mode** (mock outputs, $0 API cost). Add `GEMINI_API_KEY` to switch to live Gemini.")
     else:
         st.success(f"Live **Google Gemini** active (`{settings.gemini_model}`)")
 
@@ -850,8 +850,10 @@ with tabs[6]:
         st.line_chart(df[["initial_score", "final_score"]])
 
         st.markdown("**Run History**")
+        display_df = df.copy()
+        display_df["mode"] = display_df["mode"].replace({"demo": "MOCK (offline)"})
         st.dataframe(
-            df[
+            display_df[
                 [
                     "run_id",
                     "pack_id",
@@ -862,6 +864,7 @@ with tabs[6]:
                     "final_score",
                     "traceable_fact_ratio",
                     "estimated_tokens",
+                    "estimated_cost_usd",
                     "human_rating",
                     "human_approved",
                 ]
@@ -869,6 +872,22 @@ with tabs[6]:
             hide_index=True,
             use_container_width=True,
         )
+
+        st.markdown("**Per-Agent Telemetry (Tokens, Latency, Retries & Model Cost)**")
+        selected_tel_run = st.selectbox(
+            "Inspect Run Telemetry",
+            options=list(reversed(df["run_id"].tolist())),
+            key="telemetry_run_select",
+        )
+        matched_metric = next((m for m in metrics if m.run_id == selected_tel_run), None)
+        if matched_metric and matched_metric.agent_telemetry:
+            tel_df = pd.DataFrame([t.model_dump() for t in matched_metric.agent_telemetry])
+            st.dataframe(tel_df, hide_index=True, use_container_width=True)
+        elif st.session_state.get("core_state") and st.session_state["core_state"].get("agent_telemetry"):
+            tel_df = pd.DataFrame(st.session_state["core_state"]["agent_telemetry"])
+            st.dataframe(tel_df, hide_index=True, use_container_width=True)
+        else:
+            st.caption("No per-agent telemetry recorded for this historical run.")
 
         with st.container(border=True):
             st.markdown("**Submit Human Quality Rating (1-5)**")

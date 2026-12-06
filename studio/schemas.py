@@ -329,6 +329,19 @@ class StoryboardOutput(BaseModel):
 # Metrics & Audit Models (PDF 1 Section 9 & PDF 3 Enterprise/Trust)
 # ---------------------------------------------------------------------------
 
+class AgentCallTelemetry(BaseModel):
+    """Per-agent execution telemetry recorded for observability."""
+
+    agent: str
+    model: str
+    tokens: int
+    latency_ms: float
+    retries: int = 0
+    estimated_cost_usd: float = 0.0
+    mode: Literal["gemini", "mock"] = "mock"
+    round_number: int = 1
+
+
 class RunMetric(BaseModel):
     """Tracked performance, quality, and cost metrics for one studio run."""
 
@@ -347,6 +360,7 @@ class RunMetric(BaseModel):
     duration_seconds: float
     human_rating: int | None = None
     human_approved: bool = False
+    agent_telemetry: list[AgentCallTelemetry] = Field(default_factory=list)
 
 
 class AuditEntry(BaseModel):
@@ -386,6 +400,7 @@ class StudioState(TypedDict, total=False):
     grounding_dropped: bool
     score_history: list[int]
     agent_logs: list[str]
+    agent_telemetry: list[dict[str, Any]]
 
     # Core agent artifacts (stored as dicts for clean LangGraph serialization)
     manager_plan: dict[str, Any]

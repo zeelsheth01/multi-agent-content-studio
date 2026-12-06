@@ -15,11 +15,20 @@ PROFILES_DIR = DATA_DIR / "profiles"
 RUNS_DIR = DATA_DIR / "runs"
 METRICS_FILE = DATA_DIR / "metrics_history.json"
 AUDIT_LOG_FILE = DATA_DIR / "audit_log.jsonl"
+LOGS_DIR = BASE_DIR / "logs"
+RUNS_LOG_FILE = LOGS_DIR / "runs.jsonl"
+
+DEFAULT_MODEL_COSTS_PER_1M_TOKENS: dict[str, float] = {
+    "gemini-2.5-flash": 0.35,
+    "gemini-2.5-pro": 2.50,
+    "gemini-2.0-flash": 0.25,
+    "mock": 0.0,
+}
 
 
 def ensure_data_dirs() -> None:
-    """Create persistent data directories if they do not exist."""
-    for path in (DATA_DIR, PROFILES_DIR, RUNS_DIR):
+    """Create persistent data and log directories if they do not exist."""
+    for path in (DATA_DIR, PROFILES_DIR, RUNS_DIR, LOGS_DIR):
         path.mkdir(parents=True, exist_ok=True)
 
 
@@ -39,9 +48,18 @@ class StudioSettings:
     max_revision_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVISION_ROUNDS", "3")))
     review_pass_threshold: int = field(default_factory=lambda: int(os.getenv("REVIEW_PASS_THRESHOLD", "8")))
     token_budget: int = field(default_factory=lambda: int(os.getenv("DEFAULT_TOKEN_BUDGET", "120000")))
+    model_costs_per_1m_tokens: dict[str, float] = field(
+        default_factory=lambda: dict(DEFAULT_MODEL_COSTS_PER_1M_TOKENS)
+    )
+    default_cost_per_1m_tokens: float = 0.50
     demo_mode: bool = False
     enable_web_search: bool = True
     enable_image_generation: bool = False
+
+    def estimate_cost_usd(self, model_name: str, tokens: int) -> float:
+        """Estimate USD cost for `tokens` using configurable per-model rates."""
+        rate = self.model_costs_per_1m_tokens.get(model_name, self.default_cost_per_1m_tokens)
+        return round((max(0, tokens) / 1_000_000) * rate, 6)
 
     def use_demo_mode(self) -> bool:
         """Return True when explicitly enabled, mock provider selected, or no Gemini API key is configured."""

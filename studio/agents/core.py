@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,7 @@ from studio.packs.profiles import get_profile
 from studio.packs.registry import get_pack
 from studio.rag.store import ProfileRAGStore
 from studio.schemas import (
+    AgentCallTelemetry,
     DesignerOutput,
     DraftContent,
     FactCheckReport,
@@ -36,8 +38,47 @@ def _append_log(state: StudioState, message: str) -> list[str]:
     return logs
 
 
+def _record_telemetry(
+    state: StudioState,
+    *,
+    agent: str,
+    llm: Any | None,
+    tokens: int,
+    elapsed_ms: float,
+    round_number: int = 1,
+) -> list[dict[str, Any]]:
+    settings = getattr(llm, "settings", None) if llm is not None else None
+    if settings is None:
+        settings = StudioSettings()
+    if llm is None:
+        model = "deterministic"
+        retries = 0
+        mode = "mock" if settings.use_demo_mode() else "gemini"
+        cost = 0.0
+    else:
+        is_demo = bool(getattr(llm, "is_demo", True))
+        model = str(getattr(llm, "last_model_used", "") or ("mock" if is_demo else settings.gemini_model))
+        retries = int(getattr(llm, "last_retries", 0) or 0)
+        mode = "mock" if is_demo else "gemini"
+        cost = settings.estimate_cost_usd(model, tokens)
+    entry = AgentCallTelemetry(
+        agent=agent,
+        model=model,
+        tokens=tokens,
+        latency_ms=round(elapsed_ms, 2),
+        retries=retries,
+        estimated_cost_usd=cost,
+        mode=mode,  # type: ignore[arg-type]
+        round_number=round_number,
+    )
+    items = list(state.get("agent_telemetry") or [])
+    items.append(entry.model_dump())
+    return items
+
+
 def manager_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
     """Manager (Orchestrator): parses brief, builds task plan, and proposes topic ideas."""
+    t0 = time.perf_counter()
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
     analytics_ctx = state.get("analytics_context") or []
@@ -72,11 +113,19 @@ def manager_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
             state,
             f"Manager: Planned {len(plan.tasks)} tasks and proposed {len(plan.ideation_options)} topic ideas.",
         ),
+        "agent_telemetry": _record_telemetry(
+            state,
+            agent="manager",
+            llm=llm,
+            tokens=tokens,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        ),
     }
 
 
 def researcher_node(state: StudioState, llm: StudioLLMClient, settings: StudioSettings) -> dict[str, Any]:
     """Researcher: gathers verified facts via RAG + web search + Gemini grounding."""
+    t0 = time.perf_counter()
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
     plan = state.get("manager_plan") or {}
@@ -136,11 +185,19 @@ def researcher_node(state: StudioState, llm: StudioLLMClient, settings: StudioSe
         "grounding_dropped": grounding_dropped,
         "tokens_used": int(state.get("tokens_used", 0)) + tokens,
         "agent_logs": _append_log(state, log_msg),
+        "agent_telemetry": _record_telemetry(
+            state,
+            agent="researcher",
+            llm=llm,
+            tokens=tokens,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        ),
     }
 
 
 def strategist_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
     """Strategist: picks angle, tone, keywords, thumbnail concept, posting window, and outline."""
+    t0 = time.perf_counter()
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
     research = state.get("research_notes") or {}
@@ -175,11 +232,19 @@ def strategist_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
             state,
             f"Strategist: Defined angle '{outline.chosen_angle}' with {len(outline.outline_sections)} outline sections.",
         ),
+        "agent_telemetry": _record_telemetry(
+            state,
+            agent="strategist",
+            llm=llm,
+            tokens=tokens,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        ),
     }
 
 
 def writer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
     """Writer: drafts or revises content strictly using Researcher facts and Strategist outline."""
+    t0 = time.perf_counter()
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
     research = state.get("research_notes") or {}
@@ -246,11 +311,20 @@ def writer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
             state,
             f"Writer (round {rev_round + 1}): Drafted '{draft.title}' citing {len(draft.cited_fact_ids)} facts.",
         ),
+        "agent_telemetry": _record_telemetry(
+            state,
+            agent="writer",
+            llm=llm,
+            tokens=tokens,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+            round_number=rev_round + 1,
+        ),
     }
 
 
 def editor_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
     """Editor: polishes grammar/tone and verifies every claim against Researcher notes."""
+    t0 = time.perf_counter()
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
     research = state.get("research_notes") or {}
@@ -286,11 +360,20 @@ def editor_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
             state,
             f"Editor: Applied {len(report.changes_made)} edits; traceable fact ratio = {report.traceable_fact_ratio:.0%}.",
         ),
+        "agent_telemetry": _record_telemetry(
+            state,
+            agent="editor",
+            llm=llm,
+            tokens=tokens,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+            round_number=int(state.get("revision_round", 0)) + 1,
+        ),
     }
 
 
 def reviewer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
     """Reviewer (Critic): scores draft 1-10 against rubric + compliance and decides pass/rewrite."""
+    t0 = time.perf_counter()
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
     fact_report = state.get("fact_check_report") or {}
@@ -338,11 +421,20 @@ def reviewer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
             f"Reviewer: Scored {result.score}/10 (threshold {threshold}/10) -> "
             f"{'APPROVED' if result.approved else 'REVISION REQUESTED'}.",
         ),
+        "agent_telemetry": _record_telemetry(
+            state,
+            agent="reviewer",
+            llm=llm,
+            tokens=tokens,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+            round_number=rev_round + 1,
+        ),
     }
 
 
 def designer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
     """Designer: crafts consistent visual prompts using fixed brand style and optionally generates images."""
+    t0 = time.perf_counter()
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
     strategy = state.get("strategy_outline") or {}
@@ -381,11 +473,19 @@ def designer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
             state,
             f"Designer: Prepared {len(output.assets)} visual asset specs with consistent brand style.",
         ),
+        "agent_telemetry": _record_telemetry(
+            state,
+            agent="designer",
+            llm=llm,
+            tokens=tokens,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+        ),
     }
 
 
 def publisher_node(state: StudioState) -> dict[str, Any]:
     """Publisher: formats final Markdown, WordPress HTML, and local export archive."""
+    t0 = time.perf_counter()
     fact_report = state.get("fact_check_report") or {}
     draft = state.get("draft_content") or {}
     title = fact_report.get("edited_title") or draft.get("title") or "Content Package"
@@ -415,5 +515,12 @@ def publisher_node(state: StudioState) -> dict[str, Any]:
         "agent_logs": _append_log(
             state,
             f"Publisher: Formatted Markdown & WordPress HTML and exported bundle to {Path(export_dir).name}.",
+        ),
+        "agent_telemetry": _record_telemetry(
+            state,
+            agent="publisher",
+            llm=None,
+            tokens=0,
+            elapsed_ms=(time.perf_counter() - t0) * 1000.0,
         ),
     }

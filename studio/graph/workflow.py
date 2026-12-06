@@ -20,8 +20,8 @@ from studio.agents.core import (
 )
 from studio.config import StudioSettings
 from studio.llm.client import StudioLLMClient
-from studio.metrics import append_audit_entry, record_run_metric
-from studio.schemas import AuditEntry, PackId, RunMetric, StudioState
+from studio.metrics import append_audit_entry, append_run_log, record_run_metric
+from studio.schemas import AgentCallTelemetry, AuditEntry, PackId, RunMetric, StudioState
 
 
 def build_studio_graph(settings: StudioSettings):
@@ -114,6 +114,7 @@ def create_initial_state(
         grounding_dropped=False,
         score_history=[],
         agent_logs=[],
+        agent_telemetry=[],
     )
 
 
@@ -121,14 +122,21 @@ def _persist_run_telemetry(final_state: StudioState, settings: StudioSettings, e
     scores = final_state.get("score_history") or [0]
     fact_report = final_state.get("fact_check_report") or {}
     tokens = int(final_state.get("tokens_used", 0))
-    # Approximate blended Gemini Flash cost (~$0.35 per 1M tokens)
-    est_cost = round((tokens / 1_000_000) * 0.35, 5)
+    raw_telemetry = final_state.get("agent_telemetry") or []
+    telemetry_items = [AgentCallTelemetry.model_validate(item) for item in raw_telemetry]
+    is_mock = settings.use_demo_mode()
+    if telemetry_items:
+        est_cost = round(sum(item.estimated_cost_usd for item in telemetry_items), 6)
+    else:
+        model_key = "mock" if is_mock else settings.gemini_model
+        est_cost = settings.estimate_cost_usd(model_key, tokens)
+
     metric = RunMetric(
         run_id=final_state["run_id"],
         pack_id=final_state["pack_id"],
         profile_id=final_state["profile_id"],
         brief=final_state["brief"],
-        mode="demo" if settings.use_demo_mode() else "gemini",
+        mode="demo" if is_mock else "gemini",
         revision_rounds=len(scores),
         initial_score=int(scores[0]),
         final_score=int(scores[-1]),
@@ -137,8 +145,28 @@ def _persist_run_telemetry(final_state: StudioState, settings: StudioSettings, e
         estimated_cost_usd=est_cost,
         duration_seconds=round(elapsed, 2),
         human_approved=not bool(final_state.get("require_human_checkpoints", True)),
+        agent_telemetry=telemetry_items,
     )
     record_run_metric(metric)
+    append_run_log(
+        {
+            "run_id": metric.run_id,
+            "timestamp": metric.timestamp,
+            "mode": "MOCK" if is_mock else "gemini",
+            "pack_id": metric.pack_id,
+            "profile_id": metric.profile_id,
+            "revision_rounds": metric.revision_rounds,
+            "initial_score": metric.initial_score,
+            "final_score": metric.final_score,
+            "traceable_fact_ratio": metric.traceable_fact_ratio,
+            "total_tokens": metric.estimated_tokens,
+            "total_cost_usd": metric.estimated_cost_usd,
+            "total_retries": sum(item.retries for item in telemetry_items),
+            "duration_seconds": metric.duration_seconds,
+            "grounding_dropped": bool(final_state.get("grounding_dropped", False)),
+            "agents": [item.model_dump() for item in telemetry_items],
+        }
+    )
     append_audit_entry(
         AuditEntry(
             run_id=final_state["run_id"],

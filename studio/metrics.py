@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from typing import Any
 
-from studio.config import AUDIT_LOG_FILE, METRICS_FILE, ensure_data_dirs
+from studio.config import AUDIT_LOG_FILE, METRICS_FILE, RUNS_LOG_FILE, ensure_data_dirs
 from studio.schemas import AuditEntry, RunMetric
 
 
@@ -61,3 +61,19 @@ def load_audit_log(limit: int = 100) -> list[AuditEntry]:
     lines = [ln.strip() for ln in AUDIT_LOG_FILE.read_text(encoding="utf-8").splitlines() if ln.strip()]
     entries = [AuditEntry.model_validate_json(ln) for ln in lines[-limit:]]
     return list(reversed(entries))
+
+
+def append_run_log(record: dict[str, Any]) -> None:
+    """Append a structured run observability record to `logs/runs.jsonl`."""
+    ensure_data_dirs()
+    with RUNS_LOG_FILE.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record) + "\n")
+
+
+def load_runs_log(limit: int = 50) -> list[dict[str, Any]]:
+    """Load most recent structured run logs from `logs/runs.jsonl`."""
+    ensure_data_dirs()
+    if not RUNS_LOG_FILE.exists():
+        return []
+    lines = [ln.strip() for ln in RUNS_LOG_FILE.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    return [json.loads(ln) for ln in reversed(lines[-limit:])]

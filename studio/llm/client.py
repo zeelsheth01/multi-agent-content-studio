@@ -33,6 +33,7 @@ class LLMProvider(ABC):
     is_demo: bool = False
     last_grounding_dropped: bool = False
     last_retries: int = 0
+    last_model_used: str = ""
 
     @abstractmethod
     def generate_structured(
@@ -65,6 +66,7 @@ class MockDemoProvider(LLMProvider):
         self.is_demo = True
         self.last_grounding_dropped = False
         self.last_retries = 0
+        self.last_model_used = "mock"
 
     def generate_structured(
         self,
@@ -79,6 +81,7 @@ class MockDemoProvider(LLMProvider):
     ) -> tuple[T, int]:
         self.last_grounding_dropped = False
         self.last_retries = 0
+        self.last_model_used = "mock"
         raw_dict = build_demo_response(role, user_prompt)
         return response_model.model_validate(raw_dict), 850
 
@@ -150,6 +153,7 @@ class GeminiProvider(LLMProvider):
         self.is_demo = False
         self.last_grounding_dropped = False
         self.last_retries = 0
+        self.last_model_used = settings.gemini_model
         self._sleep = sleep_fn
         if genai_client is not None:
             self._client = genai_client
@@ -269,6 +273,7 @@ class GeminiProvider(LLMProvider):
         model_name = model_override or (
             self.settings.gemini_pro_model if use_pro else self.settings.gemini_model
         )
+        self.last_model_used = model_name
         response, dropped, retries = self._invoke_generate(
             model_name=model_name,
             system_prompt=system_prompt,
@@ -407,6 +412,11 @@ class StudioLLMClient:
     def last_retries(self) -> int:
         """Return retry count from the most recent structured generation call."""
         return self.provider.last_retries
+
+    @property
+    def last_model_used(self) -> str:
+        """Return model name (or 'mock') used in the most recent call."""
+        return self.provider.last_model_used or ("mock" if self.is_demo else self.settings.gemini_model)
 
     def generate_structured(
         self,
