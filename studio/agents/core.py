@@ -173,28 +173,47 @@ def strategist_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
 
 
 def writer_node(state: StudioState, llm: StudioLLMClient) -> dict[str, Any]:
-    """Writer: drafts or rewrites content strictly using Researcher facts and Strategist outline."""
+    """Writer: drafts or revises content strictly using Researcher facts and Strategist outline."""
     pack = get_pack(state["pack_id"])
     profile = get_profile(state["profile_id"])
     research = state.get("research_notes") or {}
     outline = state.get("strategy_outline") or {}
     reviewer = state.get("reviewer_result") or {}
+    fact_report = state.get("fact_check_report") or {}
+    prev_draft = state.get("draft_content") or {}
     rev_round = int(state.get("revision_round", 0))
 
+    is_revision = rev_round > 0 and bool(reviewer or fact_report or prev_draft)
+    revision_guidance = (
+        " You are revising an existing edited draft: keep what already works, preserve verified "
+        "fact citations, and apply the Reviewer's rewrite instructions directly to that draft "
+        "instead of regenerating from scratch."
+        if is_revision
+        else ""
+    )
     system_prompt = (
         f"You are a senior content writer for {profile.display_name} ({pack.name}). "
         "Use ONLY the facts in the research notes and onboarding data. Follow the outline exactly. "
         f"Write in this tone: {profile.tone} for audience: {profile.audience}. "
         "Cite fact IDs like [F1] inline where relevant. Do NOT invent statistics, prices, or specs. "
-        f"{pack.writer_guidance}"
+        f"{pack.writer_guidance}{revision_guidance}"
     )
     revision_block = ""
-    if rev_round > 0 and reviewer:
+    if is_revision:
+        prev_title = fact_report.get("edited_title") or prev_draft.get("title", "")
+        prev_body = fact_report.get("edited_body") or prev_draft.get("body", "")
+        prev_caption = fact_report.get("edited_caption") or prev_draft.get("social_caption", "")
+        prev_cta = fact_report.get("edited_cta") or prev_draft.get("call_to_action", "")
         revision_block = (
             f"\nPREVIOUS_REVIEW_SCORE: {reviewer.get('score')}/10\n"
             f"REVIEWER_ISSUES: {json.dumps(reviewer.get('issues', []))}\n"
             f"REWRITE_INSTRUCTIONS: {reviewer.get('instructions', '')}\n"
-            "Apply every rewrite instruction above while preserving all factual citations.\n"
+            f"PREVIOUS_EDITED_TITLE: {prev_title}\n"
+            f"PREVIOUS_EDITED_CAPTION: {prev_caption}\n"
+            f"PREVIOUS_EDITED_CTA: {prev_cta}\n"
+            f"--- PREVIOUS_EDITED_BODY ---\n{prev_body}\n"
+            "--- END_PREVIOUS_EDITED_BODY ---\n"
+            "Edit the previous draft above to resolve every Reviewer issue while preserving all factual citations.\n"
         )
 
     user_prompt = (

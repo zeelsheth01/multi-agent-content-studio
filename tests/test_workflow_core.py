@@ -63,3 +63,103 @@ def test_autorun_across_all_five_packs() -> None:
         assert out["checkpoint_stage"] == "completed"
         assert out["reviewer_result"]["score"] >= 8
         assert out["publisher_output"]["ready_for_publish"] is True
+
+
+def test_writer_receives_previous_edited_draft_on_revision_round_two() -> None:
+    """Ensure round-2 Writer prompt receives the Editor's previous draft + Reviewer feedback."""
+    from studio.agents.core import editor_node, reviewer_node, writer_node
+    from studio.schemas import DraftContent, FactCheckReport, ReviewerResult, ReviewerRubric, StudioState
+
+    class FakeLLM:
+        def __init__(self) -> None:
+            self.writer_prompts: list[tuple[str, str]] = []
+            self.writer_calls = 0
+
+        def generate_structured(self, *, role: str, system_prompt: str, user_prompt: str, response_model, **_kwargs):
+            if role == "writer":
+                self.writer_calls += 1
+                self.writer_prompts.append((system_prompt, user_prompt))
+                if self.writer_calls == 1:
+                    return (
+                        DraftContent(
+                            title="Round 1 Raw Title",
+                            format_name="Script",
+                            body="Round 1 draft body [F1].",
+                            social_caption="Round 1 caption",
+                            call_to_action="Round 1 CTA",
+                            cited_fact_ids=["F1"],
+                        ),
+                        100,
+                    )
+                return (
+                    DraftContent(
+                        title="Edited Round 1 Title (Revised)",
+                        format_name="Script",
+                        body="Edited round 1 body with sharper CTA [F1].",
+                        social_caption="Edited round 1 caption",
+                        call_to_action="Comment your top pick!",
+                        cited_fact_ids=["F1"],
+                    ),
+                    100,
+                )
+            if role == "editor":
+                return (
+                    FactCheckReport(
+                        edited_title="Edited Round 1 Title",
+                        edited_body="Polished round 1 body with verified fact [F1].",
+                        edited_caption="Polished round 1 caption",
+                        edited_cta="Polished weak CTA",
+                        changes_made=["Tightened intro"],
+                        verifications=[],
+                        flagged_issues=[],
+                        traceable_fact_ratio=1.0,
+                    ),
+                    100,
+                )
+            if role == "reviewer":
+                return (
+                    ReviewerResult(
+                        score=6,
+                        rubric=ReviewerRubric(accuracy=9, clarity=8, tone_match=7, originality=7, cta_strength=4),
+                        issues=["CTA lacks urgency"],
+                        instructions="Rewrite the CTA to ask viewers a specific question.",
+                        compliance_passed=True,
+                        compliance_warnings=[],
+                        approved=False,
+                    ),
+                    100,
+                )
+            raise AssertionError(f"Unexpected role {role}")
+
+    fake_llm = FakeLLM()
+    state: StudioState = {
+        "run_id": "test_rev",
+        "brief": "Test brief",
+        "pack_id": "creator",
+        "profile_id": "aarav_ahmedabad",
+        "revision_round": 0,
+        "pass_threshold": 8,
+        "tokens_used": 0,
+        "score_history": [],
+        "agent_logs": [],
+        "research_notes": {"facts": [{"fact_id": "F1", "claim": "Fact 1"}], "rag_voice_snippets": []},
+        "strategy_outline": {"title": "Test", "outline_sections": ["Intro"]},
+    }
+
+    # Round 1: Writer -> Editor -> Reviewer (scores 6 -> increments revision_round to 1)
+    state.update(writer_node(state, fake_llm))  # type: ignore[arg-type]
+    state.update(editor_node(state, fake_llm))  # type: ignore[arg-type]
+    state.update(reviewer_node(state, fake_llm))  # type: ignore[arg-type]
+    assert state["revision_round"] == 1
+
+    # Round 2: Writer must see the Editor's previous draft + Reviewer's issues & instructions
+    state.update(writer_node(state, fake_llm))  # type: ignore[arg-type]
+    assert len(fake_llm.writer_prompts) == 2
+    sys_r2, user_r2 = fake_llm.writer_prompts[1]
+    assert "revising an existing edited draft" in sys_r2
+    assert "Edited Round 1 Title" in user_r2
+    assert "Polished round 1 body with verified fact [F1]." in user_r2
+    assert "Polished round 1 caption" in user_r2
+    assert "Polished weak CTA" in user_r2
+    assert "CTA lacks urgency" in user_r2
+    assert "Rewrite the CTA to ask viewers a specific question." in user_r2
