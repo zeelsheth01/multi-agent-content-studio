@@ -160,6 +160,7 @@ class GeminiProvider(LLMProvider):
         self.last_model_used = settings.gemini_model
         self.last_input_tokens = None
         self.last_output_tokens = None
+        self.call_attempts_by_model: dict[str, int] = {}
         self._sleep = sleep_fn
         if genai_client is not None:
             self._client = genai_client
@@ -227,16 +228,20 @@ class GeminiProvider(LLMProvider):
         grounding_dropped = False
         pace = max(0.0, float(getattr(self.settings, "call_pace_seconds", 0.0)))
         if pace > 0.0:
-            effective_pace = pace * 2.0 if model_name == self.settings.reviewer_model else pace
+            is_pro_or_rev = model_name in {self.settings.reviewer_model, self.settings.gemini_pro_model}
+            effective_pace = max(13.0, pace * 2.0) if is_pro_or_rev else max(6.5, pace)
             self._sleep(effective_pace)
-        try:
-            response, retries = self._call_with_retry(
-                lambda: self._client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=types.GenerateContentConfig(**config_kwargs),
-                )
+
+        def _call_counted() -> Any:
+            self.call_attempts_by_model[model_name] = self.call_attempts_by_model.get(model_name, 0) + 1
+            return self._client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=types.GenerateContentConfig(**config_kwargs),
             )
+
+        try:
+            response, retries = self._call_with_retry(_call_counted)
             return response, grounding_dropped, retries
         except (api_error_cls, ValueError, TypeError) as exc:
             if not using_search or not _is_tools_schema_rejection(exc):
@@ -248,13 +253,7 @@ class GeminiProvider(LLMProvider):
                 exc,
             )
             config_kwargs.pop("tools", None)
-            response, retries = self._call_with_retry(
-                lambda: self._client.models.generate_content(
-                    model=model_name,
-                    contents=contents,
-                    config=types.GenerateContentConfig(**config_kwargs),
-                )
-            )
+            response, retries = self._call_with_retry(_call_counted)
             return response, grounding_dropped, retries
 
     @staticmethod

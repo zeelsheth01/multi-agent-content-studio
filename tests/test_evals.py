@@ -114,3 +114,74 @@ def test_eval_suite_incremental_checkpoint_and_resume(tmp_path: Path) -> None:
     )
     assert len(rows) == 4
     assert [r["brief_id"] for r in rows] == ["cr_01_en", "cr_01_en", "ed_02_hinglish", "ed_02_hinglish"]
+
+
+def test_eval_suite_disabled_web_search_configs_and_hydrogen_cap(tmp_path: Path, monkeypatch) -> None:
+    from evals import run_evals
+
+    def _mock_settings(**kw: object) -> StudioSettings:
+        kw.setdefault("gemini_api_key", "test-key")
+        kw.setdefault("gemini_model", "gemini-3.5-flash-lite")
+        kw.setdefault("gemini_pro_model", "gemini-4-hydrogen")
+        kw.setdefault("reviewer_model", "gemini-4-hydrogen")
+        kw.setdefault("gemini_embed_model", "gemini-embedding-001")
+        return StudioSettings(**kw)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(run_evals, "StudioSettings", _mock_settings)
+
+    def _fake_run_core_ideation(*, brief: str, pack_id: str, profile_id: str, settings: StudioSettings, **kwargs):
+        assert settings.enable_web_search is False
+        return {
+            "reviewer_result": {"score": 8, "rubric": {"tone_match": 8}},
+            "fact_check_report": {
+                "traceable_fact_ratio": 0.9,
+                "edited_title": f"Title {pack_id}",
+                "edited_body": f"Body for {brief}",
+                "edited_caption": "Caption",
+                "edited_cta": "Comment below #ad",
+            },
+            "research_notes": {"facts": []},
+            "agent_telemetry": [
+                {"agent": "writer", "model": settings.gemini_model, "retries": 0, "estimated_cost_usd": 0.001},
+                {"agent": "reviewer", "model": settings.reviewer_model, "retries": 1, "estimated_cost_usd": 0.002},
+            ],
+            "grounding_dropped": False,
+            "score_history": [8],
+            "tokens_used": 500,
+        }
+
+    monkeypatch.setattr(run_evals, "run_core_ideation", _fake_run_core_ideation)
+
+    cp_file = tmp_path / "live_cp.json"
+    sheet = tmp_path / "rating_sheet.md"
+    key = tmp_path / "rating_key.json"
+    # Reviewer took 1 + 1 retry = 2 Hydrogen calls on first brief; max_hydrogen_calls=2 stops before second brief.
+    with pytest.raises(RuntimeError, match="daily Hydrogen cap"):
+        run_evals.run_eval_suite(
+            mode="live",
+            results_dir=tmp_path,
+            brief_ids=["cr_01_en", "ed_02_hinglish"],
+            configs_to_run=["single_pass"],
+            web_search_enabled=False,
+            max_hydrogen_calls=2,
+            write_blind_sheet=True,
+            blind_sheet_path=sheet,
+            blind_key_path=key,
+            pace_seconds=0.0,
+            checkpoint_path=cp_file,
+        )
+
+    csv_files = list(tmp_path.glob("LIVE_*.csv"))
+    md_files = list(tmp_path.glob("LIVE_*_summary.md"))
+    assert len(csv_files) == 1
+    assert len(md_files) == 1
+    csv_text = csv_files[0].read_text(encoding="utf-8")
+    md_text = md_files[0].read_text(encoding="utf-8")
+    sheet_text = sheet.read_text(encoding="utf-8")
+    assert "web_search_enabled" in csv_text
+    assert ",false," in csv_text
+    assert "LIVE · web search/grounding DISABLED" in md_text
+    assert "onboarding and RAG facts only" in md_text
+    assert "LIVE · web search/grounding DISABLED" in sheet_text
+    assert "single_pass" not in sheet_text
+

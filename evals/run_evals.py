@@ -46,6 +46,7 @@ CSV_FIELDS = [
     "reviewer_score",
     "voice_match_score",
     "verified_traceable_ratio",
+    "web_search_enabled",
     "grounding_dropped",
     "revisions_used",
     "tokens",
@@ -177,26 +178,45 @@ def build_summary_markdown(
         ("Latency (s)", "latency_s", ".3f"),
     ]
 
-    banner = (
-        f"# LIVE Evaluation Summary — {mode_label} ({timestamp})\n\n"
-        if mode_label == "LIVE"
-        else f"# MOCK Evaluation Summary — Offline Demo Mode ({timestamp})\n\n"
-        "> **MOCK NOTICE:** Executed in `--mode demo` using deterministic mock outputs (`MOCK`). "
-        "These numbers do NOT reflect live LLM quality or API cost and are excluded from the main live results table.\n\n"
-    )
+    web_search_enabled = bool(meta.get("web_search_enabled", True))
+    if mode_label == "LIVE":
+        title_mode = (
+            "LIVE · web search/grounding DISABLED"
+            if not web_search_enabled
+            else "LIVE"
+        )
+        banner = f"# {title_mode} — Evaluation Summary ({timestamp})\n\n"
+    else:
+        banner = (
+            f"# MOCK Evaluation Summary — Offline Demo Mode ({timestamp})\n\n"
+            "> **MOCK NOTICE:** Executed in `--mode demo` using deterministic mock outputs (`MOCK`). "
+            "These numbers do NOT reflect live LLM quality or API cost and are excluded from the main live results table.\n\n"
+        )
 
     lines = [
         banner,
-        f"- **Briefs evaluated:** `n={len(single_rows)}`",
-        f"- **Mode:** `{mode_label}`",
+        f"- **Briefs evaluated:** `n={len(single_rows) or len(loop_rows)}`",
+        f"- **Mode:** `{mode_label}{' · web search/grounding DISABLED' if (mode_label == 'LIVE' and not web_search_enabled) else ''}`",
         f"- **Writer Model:** `{meta.get('writer_model', 'unknown')}` | **Reviewer Model:** `{meta.get('reviewer_model', 'unknown')}`",
         f"- **Embed Model:** `{meta.get('embed_model', 'unknown')}` | **google-genai SDK:** `{meta.get('sdk_version', 'unknown')}`",
         f"- **Date (UTC):** `{meta.get('run_date_utc', timestamp)}` | **Output Cap:** `{meta.get('max_output_tokens', '')}` | **Thinking:** `{meta.get('thinking_level', '')}`",
-        f"- **Grounding Dropped Count:** {sum(1 for r in rows if r.get('grounding_dropped'))} / {len(rows)} runs",
-        "",
-        "| Metric | (a) Single Pass (Mean ± Std) | (b) Full Loop (Mean ± Std) | Delta (b - a) |",
-        "| --- | :---: | :---: | :---: |",
+        f"- **Web Search / Grounding:** `web_search_enabled={'true' if web_search_enabled else 'false'}` | **Grounding Dropped Count:** {sum(1 for r in rows if r.get('grounding_dropped'))} / {len(rows)} runs",
     ]
+    if not web_search_enabled:
+        lines.extend(
+            [
+                "",
+                "> **Scope Note (Web Search Disabled):** Google Search grounding was intentionally disabled (`web_search_enabled=false`, tracked separately from `grounding_dropped`). "
+                "With no web sources, `verified_traceable_ratio` covers onboarding and RAG facts only and must not be presented as web verification.",
+            ]
+        )
+    lines.extend(
+        [
+            "",
+            "| Metric | (a) Single Pass (Mean ± Std) | (b) Full Loop (Mean ± Std) | Delta (b - a) |",
+            "| --- | :---: | :---: | :---: |",
+        ]
+    )
     for label, key, fmt in metrics_spec:
         s_vals = [float(r[key]) for r in single_rows]
         l_vals = [float(r[key]) for r in loop_rows]
@@ -204,13 +224,23 @@ def build_summary_markdown(
         l_m, l_sd = _mean_std(l_vals)
         delta = l_m - s_m
         sign = "+" if delta >= 0 else ""
-        if fmt.endswith("%"):
+        if not single_rows:
+            s_str = "n/a"
+        elif fmt.endswith("%"):
             s_str = f"{s_m:.1%} ± {s_sd:.1%}"
-            l_str = f"{l_m:.1%} ± {l_sd:.1%}"
-            d_str = f"{sign}{delta:.1%}"
         else:
             s_str = f"{format(s_m, fmt)} ± {format(s_sd, fmt)}"
+        if not loop_rows:
+            l_str = "n/a"
+        elif fmt.endswith("%"):
+            l_str = f"{l_m:.1%} ± {l_sd:.1%}"
+        else:
             l_str = f"{format(l_m, fmt)} ± {format(l_sd, fmt)}"
+        if not single_rows or not loop_rows:
+            d_str = "n/a"
+        elif fmt.endswith("%"):
+            d_str = f"{sign}{delta:.1%}"
+        else:
             d_str = f"{sign}{format(delta, fmt)}"
         lines.append(f"| {label} | {s_str} | {l_str} | {d_str} |")
 
@@ -223,14 +253,20 @@ def generate_blind_rating_sheet(
     sheet_path: Path = BLIND_SHEET_PATH,
     key_path: Path = BLIND_KEY_PATH,
     seed: int | None = None,
+    header_label: str | None = None,
 ) -> tuple[Path, Path]:
     """Write randomized blind outputs (no scores/verifier/config hints) and separate rating key."""
     rng = random.Random(seed)
     shuffled = list(artifacts)
     rng.shuffle(shuffled)
 
+    sheet_title = (
+        f"# Blind Human Rating Sheet ({header_label})"
+        if header_label
+        else "# Blind Human Rating Sheet"
+    )
     sheet_lines = [
-        "# Blind Human Rating Sheet",
+        sheet_title,
         "",
         "Rate each sample independently in `evals/human_ratings.csv` (or map Sample ID after rating via `evals/rating_key.json`).",
         "No reviewer scores, verifier results, or configuration hints are shown here.",
@@ -277,6 +313,7 @@ def generate_blind_rating_sheet(
                 "mode": item["mode"],
                 "reviewer_score": item["reviewer_score"],
                 "verified_traceable_ratio": item["verified_traceable_ratio"],
+                "web_search_enabled": item.get("web_search_enabled", "true"),
                 "grounding_dropped": item["grounding_dropped"],
                 "revisions_used": item["revisions_used"],
                 "tokens": item["tokens"],
@@ -303,6 +340,9 @@ def run_eval_suite(
     blind_key_path: Path = BLIND_KEY_PATH,
     pace_seconds: float | None = None,
     max_cost_usd: float = 0.60,
+    max_hydrogen_calls: int = 18,
+    web_search_enabled: bool = True,
+    configs_to_run: list[str] | None = None,
     resume: bool = False,
     checkpoint_path: Path | None = None,
 ) -> tuple[Path, Path, list[dict[str, Any]]]:
@@ -340,13 +380,24 @@ def run_eval_suite(
     rows: list[dict[str, Any]] = []
     blind_artifacts: list[dict[str, Any]] = []
     completed_keys: set[tuple[str, str]] = set()
+    hydrogen_calls_used = 0
     if resume and cp_file.exists():
         cp_data = json.loads(cp_file.read_text(encoding="utf-8"))
         rows = list(cp_data.get("rows") or [])
         blind_artifacts = list(cp_data.get("blind_artifacts") or [])
         completed_keys = {(str(r["brief_id"]), str(r["config"])) for r in rows}
+        hydrogen_calls_used = int(cp_data.get("hydrogen_calls_used", 0))
 
-    configs = [("single_pass", 0), ("full_loop", 3)]
+    all_configs = [("single_pass", 0), ("full_loop", 3)]
+    if configs_to_run:
+        allowed = {c.strip() for c in configs_to_run if c.strip()}
+        configs = [c for c in all_configs if c[0] in allowed]
+        if not configs:
+            raise ValueError(f"Unsupported configs {configs_to_run}; expected 'single_pass' and/or 'full_loop'.")
+    else:
+        configs = all_configs
+
+    hydrogen_models = {m for m in (base_settings.reviewer_model, base_settings.gemini_pro_model) if m}
     csv_path = results_dir / f"{mode_label}_empty.csv"
     md_path = results_dir / f"{mode_label}_empty_summary.md"
 
@@ -358,6 +409,16 @@ def run_eval_suite(
                 if (item["brief_id"], config_name) in completed_keys:
                     continue
 
+                if normalized_mode == "live" and max_hydrogen_calls > 0:
+                    planned_hydrogen = 1 if config_name == "single_pass" else min(3, max_hydrogen_calls)
+                    if hydrogen_calls_used >= max_hydrogen_calls or (
+                        hydrogen_calls_used + planned_hydrogen > max_hydrogen_calls
+                    ):
+                        raise RuntimeError(
+                            f"Stopped before {item['brief_id']} ({config_name}) to stay within daily Hydrogen cap "
+                            f"({hydrogen_calls_used}/{max_hydrogen_calls} calls used). Resume after daily reset with --resume."
+                        )
+
                 run_settings = StudioSettings(
                     gemini_api_key="" if normalized_mode == "demo" else base_settings.gemini_api_key,
                     gemini_model=base_settings.gemini_model,
@@ -366,6 +427,7 @@ def run_eval_suite(
                     gemini_embed_model=base_settings.gemini_embed_model,
                     llm_provider="mock" if normalized_mode == "demo" else "gemini",
                     demo_mode=(normalized_mode == "demo"),
+                    enable_web_search=web_search_enabled,
                     max_output_tokens=base_settings.max_output_tokens,
                     thinking_level=base_settings.thinking_level,
                     llm_max_retries=4 if normalized_mode == "live" else base_settings.llm_max_retries,
@@ -409,12 +471,19 @@ def run_eval_suite(
                     "reviewer_score": int(reviewer.get("score", 0)),
                     "voice_match_score": int(rubric.get("tone_match", 0)),
                     "verified_traceable_ratio": float(fact_report.get("traceable_fact_ratio", 0.0)),
+                    "web_search_enabled": "true" if web_search_enabled else "false",
                     "grounding_dropped": grounding_dropped,
                     "revisions_used": len(out.get("score_history") or []),
                     "tokens": int(out.get("tokens_used", 0)),
                     "cost_usd": total_cost,
                     "latency_s": elapsed,
                 }
+                run_hydrogen_calls = sum(
+                    1 + int(t.get("retries", 0))
+                    for t in telemetry
+                    if str(t.get("model", "")) in hydrogen_models
+                )
+                hydrogen_calls_used += run_hydrogen_calls
                 rows.append(row)
                 blind_artifacts.append(
                     {
@@ -428,7 +497,14 @@ def run_eval_suite(
                 )
                 completed_keys.add((item["brief_id"], config_name))
                 cp_file.write_text(
-                    json.dumps({"rows": rows, "blind_artifacts": blind_artifacts}, indent=2),
+                    json.dumps(
+                        {
+                            "rows": rows,
+                            "blind_artifacts": blind_artifacts,
+                            "hydrogen_calls_used": hydrogen_calls_used,
+                        },
+                        indent=2,
+                    ),
                     encoding="utf-8",
                 )
 
@@ -459,11 +535,22 @@ def run_eval_suite(
                     "run_date_utc": run_date_utc,
                     "max_output_tokens": base_settings.max_output_tokens,
                     "thinking_level": base_settings.thinking_level,
+                    "web_search_enabled": web_search_enabled,
                 },
             )
             md_path.write_text(summary_md, encoding="utf-8")
             if write_blind_sheet and blind_artifacts:
-                generate_blind_rating_sheet(blind_artifacts, sheet_path=blind_sheet_path, key_path=blind_key_path)
+                sheet_label = (
+                    "LIVE · web search/grounding DISABLED"
+                    if (normalized_mode == "live" and not web_search_enabled)
+                    else None
+                )
+                generate_blind_rating_sheet(
+                    blind_artifacts,
+                    sheet_path=blind_sheet_path,
+                    key_path=blind_key_path,
+                    header_label=sheet_label,
+                )
 
     if normalized_mode == "live" and write_main_table:
         with MAIN_LIVE_RESULTS_CSV.open("w", newline="", encoding="utf-8") as fh:
@@ -485,11 +572,15 @@ def main() -> None:
     parser.add_argument("--blind-sheet", action="store_true", help="Generate blind rating_sheet.md + rating_key.json.")
     parser.add_argument("--pace-seconds", type=float, default=None, help="Seconds to wait between live LLM calls.")
     parser.add_argument("--max-cost-usd", type=float, default=0.60, help="Abort live run if cost exceeds cap.")
+    parser.add_argument("--max-hydrogen-calls", type=int, default=18, help="Daily cap on reviewer/Hydrogen calls including retries.")
+    parser.add_argument("--no-web-search", action="store_true", help="Disable web search / Google Search grounding.")
+    parser.add_argument("--configs", type=str, default="", help="Comma-separated configs to run (single_pass,full_loop).")
     parser.add_argument("--resume", action="store_true", help="Resume from saved checkpoint without repeating runs.")
     parser.add_argument("--write-main", action="store_true", help="Update main live table (only in --mode live).")
     args = parser.parse_args()
 
     ids = [b.strip() for b in args.brief_ids.split(",") if b.strip()] or None
+    cfg_list = [c.strip() for c in args.configs.split(",") if c.strip()] or None
     briefs = load_briefs(args.briefs, limit=args.limit, brief_ids=ids)
     if args.estimate_only:
         est = estimate_live_budget(len(briefs), StudioSettings())
@@ -505,6 +596,9 @@ def main() -> None:
         write_blind_sheet=args.blind_sheet,
         pace_seconds=args.pace_seconds,
         max_cost_usd=args.max_cost_usd,
+        max_hydrogen_calls=args.max_hydrogen_calls,
+        web_search_enabled=not args.no_web_search,
+        configs_to_run=cfg_list,
         resume=args.resume,
     )
     print(f"Wrote {len(rows)} eval rows to {csv_path}")

@@ -236,4 +236,8 @@ def test_gemini_provider_paces_calls_for_rate_limits() -> None:
         response_model=_MiniSchema,
         model_override="gemini-4-hydrogen",
     )
-    assert sleep_delays == [5.0, 10.0]
+    assert sleep_delays == [6.5, 13.0]
+    assert provider.call_attempts_by_model == {
+        "gemini-3.5-flash-lite": 1,
+        "gemini-4-hydrogen": 1,
+    }
