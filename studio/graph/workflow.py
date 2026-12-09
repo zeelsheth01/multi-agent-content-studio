@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from pathlib import Path
 from typing import Any, Callable, Literal
 
 from langgraph.graph import END, START, StateGraph
@@ -30,6 +31,7 @@ from studio.ea.agents import (
     validate_architecture_stage_node,
     validate_business_process_node,
 )
+from studio.ea.exporter import export_ea_bundle
 from studio.ea.repair import validation_repair_loop_node
 from studio.ea.review import resolve_ea_final_checkpoint, review_revision_loop_node
 from studio.ea.schemas import ArchitectState, ArchitectureModel, AudienceMode, PipelineMode
@@ -672,6 +674,31 @@ def run_ea_review_loop(
     return updated
 
 
+def run_ea_export(
+    state: ArchitectState,
+    *,
+    export_kind: Literal["auto", "draft", "final"] = "auto",
+    output_dir: Path | None = None,
+    audience_mode: AudienceMode | None = None,
+    settings: StudioSettings | None = None,
+) -> ArchitectState:
+    """Export final approved blueprint bundle (or DRAFT watermarked bundle, refusing rejected runs)."""
+    cfg = settings or StudioSettings(demo_mode=True)
+    working: ArchitectState = dict(state)  # type: ignore[assignment]
+    export_result = export_ea_bundle(
+        working,
+        export_kind=export_kind,
+        output_dir=output_dir,
+        audience_mode=audience_mode,
+        settings=cfg,
+    )
+    logs = list(working.get("agent_logs") or [])
+    logs.append(f"Report Exporter: Exported {export_result['zip_path']}.")
+    working["exporter_output"] = export_result
+    working["agent_logs"] = logs
+    return working
+
+
 __all__ = [
     "build_ea_graph",
     "build_studio_graph",
@@ -682,6 +709,7 @@ __all__ = [
     "run_core_ideation",
     "run_core_production",
     "run_ea_business_and_process",
+    "run_ea_export",
     "run_ea_layers",
     "run_ea_orchestration",
     "run_ea_review_loop",

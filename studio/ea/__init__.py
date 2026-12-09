@@ -7,6 +7,12 @@ from studio.ea.diagrams import (
     resolve_mermaid_with_repair,
     sanitize_mermaid_label,
 )
+from studio.ea.exporter import (
+    escape_md_text,
+    export_ea_bundle,
+    render_architecture_blueprint_markdown,
+    report_exporter_node,
+)
 from studio.ea.repair import UPSTREAM_REPAIR_ORDER, apply_layer_patch, validation_repair_loop_node
 from studio.ea.review import architecture_review_node, resolve_ea_final_checkpoint, review_revision_loop_node
 from studio.ea.schemas import (
@@ -77,10 +83,14 @@ __all__ = [
     "architecture_review_node",
     "build_traceability_matrix",
     "compute_security_checklist_coverage",
+    "escape_md_text",
+    "export_ea_bundle",
     "load_security_checklist",
+    "render_architecture_blueprint_markdown",
     "render_deployment_diagram",
     "render_er_diagram",
     "render_process_flowchart",
+    "report_exporter_node",
     "resolve_ea_final_checkpoint",
     "resolve_mermaid_with_repair",
     "review_revision_loop_node",
