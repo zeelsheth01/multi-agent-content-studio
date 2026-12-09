@@ -188,6 +188,24 @@ def test_eval_metrics_match_hand_computed_values() -> None:
     assert row["tokens"] == 1200
     assert row["cost_usd"] == 0.006
 
+    # When `completeness_report.is_complete` is present, it takes precedence over `orchestrator_plan`
+    state_cr = {**state, "completeness_report": {"is_complete": True}, "orchestrator_plan": {"llm_claimed_complete": False}}
+    row_cr = compute_run_metrics(
+        final_state=state_cr,
+        brief_record={**brief_rec, "complete": True},
+        config_name="single_pass",
+        mode_label="LIVE",
+        settings=settings,
+        elapsed_s=1.0,
+        generator_model="gemini-3.5-flash-lite",
+        reviewer_model="gemini-4-hydrogen",
+        embed_model="gemini-embedding-001",
+        sdk_version="1.0.0",
+        run_date_utc="2026-12-09",
+        pipeline_mode="full",
+    )
+    assert row_cr["completeness_decision_correct"] is True
+
 
 def test_demo_mode_labels_mock_and_refuses_main_table_and_generates_blind_sheet(tmp_path: Path) -> None:
     with pytest.raises(PermissionError, match="MOCK only"):

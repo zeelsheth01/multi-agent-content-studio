@@ -115,6 +115,9 @@ def _is_transient_error(exc: Exception) -> bool:
     """Identify transient rate-limit, 5xx, connection, or timeout errors safe to retry."""
     if isinstance(exc, (TimeoutError, ConnectionError, httpx.TimeoutException, httpx.TransportError)):
         return True
+    exc_type = type(exc).__name__.lower()
+    if any(tok in exc_type for tok in ("readtimeout", "connecttimeout", "pooltimeout", "writetimeout", "connecterror", "timeout", "servererror")):
+        return True
     code = getattr(exc, "code", None)
     if isinstance(code, int) and code in TRANSIENT_HTTP_CODES:
         return True
@@ -180,12 +183,11 @@ class GeminiProvider(LLMProvider):
         """Execute `fn()` with exponential backoff + jitter on transient errors."""
         max_retries = max(0, int(self.settings.llm_max_retries))
         base_delay = max(0.0, float(self.settings.llm_retry_base_delay))
-        api_error_cls = _get_api_error_cls()
         attempts = 0
         while True:
             try:
                 return fn(), attempts
-            except (api_error_cls, TimeoutError, ConnectionError, httpx.TimeoutException, httpx.TransportError) as exc:
+            except Exception as exc:
                 if not _is_transient_error(exc) or attempts >= max_retries:
                     raise
                 delay = min(30.0, base_delay * (2**attempts)) + random.uniform(0.0, 0.25 * max(base_delay, 0.1))

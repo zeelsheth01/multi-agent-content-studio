@@ -1,0 +1,67 @@
+[
+  {
+    "sample_id": "Sample A",
+    "brief_id": "inc_04_education",
+    "industry": "education",
+    "config": "full_pipeline",
+    "mode": "LIVE",
+    "review_score": 6.4,
+    "validator_issues_after": 1,
+    "requirement_coverage": 1.0,
+    "tokens": 16187,
+    "cost_usd": 0.03882,
+    "latency_s": 147.1558
+  },
+  {
+    "sample_id": "Sample B",
+    "brief_id": "ss_01_complete",
+    "industry": "saas_startup",
+    "config": "full_pipeline",
+    "mode": "LIVE",
+    "review_score": 6.4,
+    "validator_issues_after": 0,
+    "requirement_coverage": 1.0,
+    "tokens": 18984,
+    "cost_usd": 0.044711,
+    "latency_s": 199.9065
+  },
+  {
+    "sample_id": "Sample C",
+    "brief_id": "hc_01_complete",
+    "industry": "healthcare",
+    "config": "full_pipeline",
+    "mode": "LIVE",
+    "review_score": 6.2,
+    "validator_issues_after": 3,
+    "requirement_coverage": 1.0,
+    "tokens": 18531,
+    "cost_usd": 0.040658,
+    "latency_s": 190.0542
+  },
+  {
+    "sample_id": "Sample D",
+    "brief_id": "hc_01_complete",
+    "industry": "healthcare",
+    "config": "single_pass",
+    "mode": "LIVE",
+    "review_score": 0.0,
+    "validator_issues_after": 0,
+    "requirement_coverage": 1.0,
+    "tokens": 5651,
+    "cost_usd": 0.007995,
+    "latency_s": 63.7075
+  },
+  {
+    "sample_id": "Sample E",
+    "brief_id": "ss_01_complete",
+    "industry": "saas_startup",
+    "config": "single_pass",
+    "mode": "LIVE",
+    "review_score": 0.0,
+    "validator_issues_after": 3,
+    "requirement_coverage": 1.0,
+    "tokens": 5803,
+    "cost_usd": 0.008328,
+    "latency_s": 80.4514
+  }
+]

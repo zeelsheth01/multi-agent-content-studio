@@ -70,7 +70,7 @@ class StudioSettings:
         default_factory=lambda: os.getenv("GEMINI_IMAGE_MODEL", "gemini-3.1-flash-image").strip()
     )
     llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "gemini").strip().lower())
-    llm_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT_SECONDS", "30.0")))
+    llm_timeout_seconds: float = field(default_factory=lambda: float(os.getenv("LLM_TIMEOUT_SECONDS", "90.0")))
     llm_max_retries: int = field(default_factory=lambda: int(os.getenv("LLM_MAX_RETRIES", "3")))
     llm_retry_base_delay: float = field(default_factory=lambda: float(os.getenv("LLM_RETRY_BASE_DELAY", "1.0")))
     call_pace_seconds: float = field(default_factory=lambda: float(os.getenv("CALL_PACE_SECONDS", "0.0")))
@@ -97,7 +97,7 @@ class StudioSettings:
         default_factory=lambda: int(os.getenv("SECURITY_ARCH_MAX_OUTPUT_TOKENS", "1280"))
     )
     arch_review_max_output_tokens: int = field(
-        default_factory=lambda: int(os.getenv("ARCH_REVIEW_MAX_OUTPUT_TOKENS", "1024"))
+        default_factory=lambda: int(os.getenv("ARCH_REVIEW_MAX_OUTPUT_TOKENS", "2048"))
     )
     layer_max_items: int = field(default_factory=lambda: int(os.getenv("LAYER_MAX_ITEMS", "8")))
     pipeline_mode: str = field(default_factory=lambda: os.getenv("PIPELINE_MODE", "full").strip().lower())
