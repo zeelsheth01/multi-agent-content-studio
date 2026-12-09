@@ -78,8 +78,10 @@ class StudioSettings:
     thinking_level: str = field(default_factory=lambda: os.getenv("THINKING_LEVEL", "LOW").strip().upper())
     tavily_api_key: str = field(default_factory=lambda: os.getenv("TAVILY_API_KEY", "").strip())
     max_revision_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVISION_ROUNDS", "3")))
+    max_validation_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_VALIDATION_ROUNDS", "2")))
     review_pass_threshold: int = field(default_factory=lambda: int(os.getenv("REVIEW_PASS_THRESHOLD", "8")))
     min_traceable_fact_ratio: float = field(default_factory=lambda: float(os.getenv("MIN_TRACEABLE_FACT_RATIO", "0.80")))
+    min_requirement_coverage: float = field(default_factory=lambda: float(os.getenv("MIN_REQUIREMENT_COVERAGE", "1.0")))
     token_budget: int = field(default_factory=lambda: int(os.getenv("DEFAULT_TOKEN_BUDGET", "120000")))
     model_costs_per_1m_tokens: dict[str, float] = field(
         default_factory=lambda: dict(DEFAULT_MODEL_COSTS_PER_1M_TOKENS)

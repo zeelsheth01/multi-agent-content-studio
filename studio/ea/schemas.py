@@ -1,0 +1,358 @@
+"""Typed Pydantic schemas and LangGraph state for Enterprise Architect AI (Spec Section 9)."""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Literal, TypedDict
+
+from pydantic import BaseModel, Field, computed_field, model_validator
+
+AudienceMode = Literal["business_owner", "software_architect", "both"]
+PipelineMode = Literal["mvp", "full"]
+ResponsibleLayer = Literal[
+    "orchestrator",
+    "business_arch",
+    "business_process",
+    "software_arch",
+    "data_arch",
+    "cloud_infra",
+    "security_arch",
+    "report_exporter",
+]
+
+# Deterministic patterns triggering needs_verification=True when source_ref is absent
+_PRICING_CLAIM_RE = re.compile(
+    r"(?:\$\s*\d|₹\s*\d|\b(?:usd|eur|inr|rs\.?)\s*\d|\b\d+(?:\.\d+)?\s*(?:per\s+month|/mo|per\s+year|/yr|cost|pricing)\b)",
+    re.IGNORECASE,
+)
+_VENDOR_CLAIM_RE = re.compile(
+    r"\b(?:aws|amazon\s+web\s+services|azure|gcp|google\s+cloud|cloudflare|stripe|razorpay|"
+    r"snowflake|databricks|okta|auth0|salesforce|sap|oracle|datadog|mongodb\s+atlas)\b",
+    re.IGNORECASE,
+)
+_COMPLIANCE_CLAIM_RE = re.compile(
+    r"\b(?:pci[\s-]*dss|hipaa|gdpr|soc\s*2|iso\s*27001|dpdp|rbi|rera|fedramp|hitrust)\b",
+    re.IGNORECASE,
+)
+
+
+class EAElementBase(BaseModel):
+    """Shared base model enforcing unique element IDs and external verification tracking."""
+
+    id: str = Field(min_length=1)
+    needs_verification: bool = False
+    source_ref: str | None = None
+
+    def _has_source_ref(self) -> bool:
+        return bool(self.source_ref and self.source_ref.strip())
+
+    def _verification_text_blobs(self) -> list[str]:
+        blobs: list[str] = []
+        for fname, fval in self.__dict__.items():
+            if fname in {"id", "source_ref", "mermaid_diagram"}:
+                continue
+            if isinstance(fval, str) and fval.strip():
+                blobs.append(fval)
+            elif isinstance(fval, list):
+                blobs.extend(str(item) for item in fval if isinstance(item, str) and item.strip())
+        return blobs
+
+    def _is_pricing_vendor_or_compliance_element(self) -> bool:
+        if getattr(self, "req_type", None) == "compliance":
+            return True
+        if str(getattr(self, "vendor", "") or "").strip():
+            return True
+        if str(getattr(self, "pricing_note", "") or "").strip():
+            return True
+        if str(getattr(self, "compliance_standard", "") or "").strip():
+            return True
+        combined = "\n".join(self._verification_text_blobs())
+        return bool(
+            _PRICING_CLAIM_RE.search(combined)
+            or _VENDOR_CLAIM_RE.search(combined)
+            or _COMPLIANCE_CLAIM_RE.search(combined)
+        )
+
+    @model_validator(mode="after")
+    def _enforce_needs_verification(self) -> "EAElementBase":
+        if self._is_pricing_vendor_or_compliance_element() and not self._has_source_ref():
+            self.needs_verification = True
+        return self
+
+
+class Requirement(EAElementBase):
+    """Business, technical, or compliance requirement extracted from the company brief."""
+
+    text: str = Field(min_length=1)
+    req_type: Literal["functional", "non_functional", "compliance"] = "functional"
+    source: Literal["user", "assumed"] = "user"
+
+
+class Capability(EAElementBase):
+    """Business capability owned by a department and mapped to requirements."""
+
+    name: str = Field(min_length=1)
+    owning_department: str = Field(min_length=1)
+    requirement_ids: list[str] = Field(default_factory=list)
+    manual: bool = False
+
+
+class Process(EAElementBase):
+    """Business workflow with steps, actors, supporting applications, and Mermaid view."""
+
+    name: str = ""
+    steps: list[str] = Field(default_factory=list)
+    actors: list[str] = Field(default_factory=list)
+    supporting_application_ids: list[str] = Field(default_factory=list)
+    bottlenecks: list[str] = Field(default_factory=list)
+    mermaid_diagram: str = ""
+
+
+class Application(EAElementBase):
+    """Software system supporting one or more capabilities and owned by a department."""
+
+    name: str = ""
+    purpose: str = Field(min_length=1)
+    owning_department: str = ""
+    capability_ids: list[str] = Field(default_factory=list)
+    integration_ids: list[str] = Field(default_factory=list)
+    architecture_style: str = ""
+    vendor: str = ""
+    pricing_note: str = ""
+
+
+class DataEntity(EAElementBase):
+    """Logical data entity with attributes, owning application, and sensitivity classification."""
+
+    name: str = ""
+    attributes: list[str] = Field(default_factory=list)
+    owning_application_id: str = ""
+    owning_application_ids: list[str] = Field(default_factory=list)
+    sensitivity_level: Literal["public", "internal", "confidential", "restricted"] = "internal"
+    is_sensitive: bool | None = None
+
+    def effective_owners(self) -> list[str]:
+        """Return all configured owning application IDs without collapsing multiple entries."""
+        owners: list[str] = []
+        if self.owning_application_id.strip():
+            owners.append(self.owning_application_id.strip())
+        for oid in self.owning_application_ids:
+            cleaned = oid.strip()
+            if cleaned and cleaned not in owners:
+                owners.append(cleaned)
+        return owners
+
+    def marked_sensitive(self) -> bool:
+        """Return True when explicitly flagged sensitive or classified confidential/restricted."""
+        if self.is_sensitive is not None:
+            return bool(self.is_sensitive)
+        return self.sensitivity_level in {"confidential", "restricted"}
+
+
+class Integration(EAElementBase):
+    """System-to-system integration linking two existing applications."""
+
+    source_application_id: str = ""
+    target_application_id: str = ""
+    protocol: str = ""
+    data_exchanged: str = ""
+
+
+class InfrastructureComponent(EAElementBase):
+    """Cloud/platform hosting node mapping applications and resilience strategy."""
+
+    name: str = ""
+    component_type: str = Field(min_length=1)
+    hosted_application_ids: list[str] = Field(default_factory=list)
+    resilience_notes: str = ""
+    vendor: str = ""
+    pricing_note: str = ""
+
+
+class SecurityControl(EAElementBase):
+    """Security/compliance control protecting specific assets against threats."""
+
+    name: str = ""
+    protects_asset_ids: list[str] = Field(default_factory=list)
+    requirement_ids: list[str] = Field(default_factory=list)
+    threat_addressed: str = Field(min_length=1)
+    compliance_standard: str = ""
+
+
+class Risk(EAElementBase):
+    """Identified architectural or operational risk with mitigation and owner."""
+
+    description: str = Field(min_length=1)
+    severity: Literal["low", "medium", "high", "critical"] = "medium"
+    mitigation: str = Field(min_length=1)
+    owner: str = Field(min_length=1)
+
+
+class Assumption(EAElementBase):
+    """Explicit modeling assumption tracking user confirmation and output labeling."""
+
+    text: str = Field(min_length=1)
+    confirmed_by_user: bool = False
+    labeled_in_output: bool = False
+    output_label: str = ""
+
+
+class ArchitectureModel(BaseModel):
+    """Shared typed Enterprise Architecture blueprint model (Spec Section 9)."""
+
+    company_name: str = ""
+    industry: str = "general"
+    executive_summary: str = ""
+    recommended_style: Literal["monolith", "modular_monolith", "microservices", "event_driven", "hybrid"] = (
+        "modular_monolith"
+    )
+    style_tradeoffs: list[str] = Field(default_factory=list)
+    ai_automation_opportunities: list[str] = Field(default_factory=list)
+
+    requirements: list[Requirement] = Field(default_factory=list)
+    capabilities: list[Capability] = Field(default_factory=list)
+    processes: list[Process] = Field(default_factory=list)
+    applications: list[Application] = Field(default_factory=list)
+    data_entities: list[DataEntity] = Field(default_factory=list)
+    integrations: list[Integration] = Field(default_factory=list)
+    infrastructure_components: list[InfrastructureComponent] = Field(default_factory=list)
+    security_controls: list[SecurityControl] = Field(default_factory=list)
+    risks: list[Risk] = Field(default_factory=list)
+    assumptions: list[Assumption] = Field(default_factory=list)
+
+    data_er_diagram: str = ""
+    deployment_diagram: str = ""
+    mermaid_diagrams: dict[str, str] = Field(default_factory=dict)
+
+    def all_elements(self) -> list[tuple[ResponsibleLayer, EAElementBase]]:
+        """Yield `(responsible_layer, element)` pairs across all 10 typed element collections."""
+        grouped: list[tuple[ResponsibleLayer, list[Any]]] = [
+            ("business_arch", self.requirements),
+            ("business_arch", self.capabilities),
+            ("business_process", self.processes),
+            ("software_arch", self.applications),
+            ("data_arch", self.data_entities),
+            ("software_arch", self.integrations),
+            ("cloud_infra", self.infrastructure_components),
+            ("security_arch", self.security_controls),
+            ("security_arch", self.risks),
+            ("orchestrator", self.assumptions),
+        ]
+        result: list[tuple[ResponsibleLayer, EAElementBase]] = []
+        for layer, items in grouped:
+            for item in items:
+                result.append((layer, item))
+        return result
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def needs_verification_count(self) -> int:
+        """Total count of elements flagged `needs_verification=True` across all layers."""
+        return sum(1 for _layer, elem in self.all_elements() if elem.needs_verification)
+
+
+class TraceabilityRow(BaseModel):
+    """Requirement-to-component mapping row for blueprint traceability."""
+
+    requirement_id: str
+    requirement_text: str
+    req_type: str
+    capability_ids: list[str] = Field(default_factory=list)
+    application_ids: list[str] = Field(default_factory=list)
+    data_entity_ids: list[str] = Field(default_factory=list)
+    infrastructure_ids: list[str] = Field(default_factory=list)
+    security_control_ids: list[str] = Field(default_factory=list)
+    satisfied: bool = False
+
+
+class MermaidCheckResult(BaseModel):
+    """Result of checking a single Mermaid block structurally (or via mermaid-cli)."""
+
+    diagram_name: str
+    diagram_type: str = ""
+    valid: bool = True
+    mode_used: Literal["structural_python", "mermaid_cli"] = "structural_python"
+    errors: list[str] = Field(default_factory=list)
+    defined_nodes: list[str] = Field(default_factory=list)
+    referenced_nodes: list[str] = Field(default_factory=list)
+
+
+class ValidationIssue(BaseModel):
+    """Single deterministic validation finding with responsible layer routing metadata."""
+
+    validator_name: str
+    severity: Literal["error", "warning"] = "error"
+    message: str
+    element_ids: list[str] = Field(default_factory=list)
+    responsible_layer: ResponsibleLayer
+
+
+class ValidationReport(BaseModel):
+    """Aggregated output of referential integrity, Section 10 checks, and Mermaid structural checks."""
+
+    passed: bool
+    issues: list[ValidationIssue] = Field(default_factory=list)
+    requirement_coverage: float = 0.0
+    cross_layer_consistency: float = 0.0
+    mermaid_validity_rate: float = 1.0
+    mermaid_validation_mode: Literal["structural_python", "mermaid_cli"] = "structural_python"
+    security_checklist_coverage: float = 0.0
+    security_checklist_notice: str = "project baseline, not a compliance standard"
+    needs_verification_count: int = 0
+    traceability_matrix: list[TraceabilityRow] = Field(default_factory=list)
+    mermaid_results: list[MermaidCheckResult] = Field(default_factory=list)
+
+
+class ReviewRubricEA(BaseModel):
+    """Architecture Review agent rubric dimensions (1-10)."""
+
+    requirement_alignment: int = Field(ge=1, le=10)
+    cross_layer_coherence: int = Field(ge=1, le=10)
+    technical_tradeoffs: int = Field(ge=1, le=10)
+    security_and_resilience: int = Field(ge=1, le=10)
+    clarity_and_actionability: int = Field(ge=1, le=10)
+
+
+class ReviewResult(BaseModel):
+    """Architecture Review verdict paired with deterministic validator status."""
+
+    score: int = Field(ge=1, le=10)
+    rubric: ReviewRubricEA
+    weaknesses: list[str] = Field(default_factory=list)
+    recommended_fixes: list[str] = Field(default_factory=list)
+    validation_gate_passed: bool = True
+    approved: bool = False
+
+
+class ArchitectState(TypedDict, total=False):
+    """Shared LangGraph state for Enterprise Architect AI runs."""
+
+    run_id: str
+    brief: str
+    industry_id: str
+    profile_id: str
+    audience_mode: AudienceMode
+    pipeline_mode: PipelineMode
+    require_human_checkpoints: bool
+    checkpoint_stage: str  # "", "awaiting_assumptions_approval", "awaiting_final_approval", "validation_failed", "completed"
+
+    clarifying_questions: list[str]
+    user_answers: dict[str, str]
+    assumptions_confirmed: bool
+
+    max_validation_rounds: int
+    validation_round: int
+    max_revisions: int
+    revision_round: int
+    pass_threshold: int
+    token_budget: int
+    tokens_used: int
+    score_history: list[int]
+    agent_logs: list[str]
+    agent_telemetry: list[dict[str, Any]]
+
+    architecture_model: dict[str, Any]
+    validation_report: dict[str, Any]
+    review_result: dict[str, Any]
+    exporter_output: dict[str, Any]
+    ready_for_export: bool
