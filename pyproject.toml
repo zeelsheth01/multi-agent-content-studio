@@ -7,7 +7,7 @@ requires-python = ">=3.11"
 [tool.ruff]
 line-length = 115
 target-version = "py312"
-extend-exclude = ["data", "logs", "docs"]
+extend-exclude = ["data", "logs", "docs", "archive"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W"]
@@ -15,3 +15,4 @@ ignore = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+norecursedirs = ["archive", ".git", ".venv", "data", "logs", "docs"]

@@ -1,3 +1,5 @@
+> **Migration Notice:** This branch is migrating from Multi-Agent Content Studio to Enterprise Architect AI. The final README comes in Milestone 11.
+
 # Multi-Agent Content Studio
 
 A modular **Multi-Agent Content Studio** built with **LangGraph**, **Google Gemini (`google-genai`)**, isolated per-profile **RAG**, deterministic URL citation checks, and **Streamlit**. One shared core engine powers **5 specialized Packs** (Creator, Small Business, Education, Real Estate, Agency) and **7 extension agents** with human-in-the-loop checkpoints, per-agent observability, and a bounded self-correcting review loop.
