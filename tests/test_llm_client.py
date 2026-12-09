@@ -241,3 +241,34 @@ def test_gemini_provider_paces_calls_for_rate_limits() -> None:
         "gemini-3.5-flash-lite": 1,
         "gemini-4-hydrogen": 1,
     }
+
+
+def test_gemini_provider_retries_third_party_read_timeout() -> None:
+    class ReadTimeout(Exception):
+        pass
+
+    attempts = 0
+
+    class FlakyTimeoutModels:
+        def generate_content(self, **_kwargs):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                raise ReadTimeout("The read operation timed out")
+            return _fake_response('{"title": "Recovered", "score": 8}', total_tokens=90)
+
+    settings = StudioSettings(gemini_api_key="dummy-key", llm_max_retries=2, llm_retry_base_delay=0.0)
+    provider = GeminiProvider(
+        settings,
+        genai_client=SimpleNamespace(models=FlakyTimeoutModels()),
+        sleep_fn=lambda _d: None,
+    )
+    res, tok = provider.generate_structured(
+        role="reviewer",
+        system_prompt="s",
+        user_prompt="u",
+        response_model=_MiniSchema,
+    )
+    assert res.title == "Recovered"
+    assert tok == 90
+    assert attempts == 2

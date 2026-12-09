@@ -738,6 +738,7 @@ def run_eval_suite(
                     max_output_tokens=base_settings.max_output_tokens,
                     arch_review_max_output_tokens=max(2048, int(base_settings.arch_review_max_output_tokens)),
                     thinking_level=base_settings.thinking_level,
+                    llm_timeout_seconds=max(90.0, float(base_settings.llm_timeout_seconds)),
                     llm_max_retries=4 if normalized_mode == "live" else base_settings.llm_max_retries,
                     llm_retry_base_delay=15.0 if normalized_mode == "live" else base_settings.llm_retry_base_delay,
                     call_pace_seconds=effective_pace,
