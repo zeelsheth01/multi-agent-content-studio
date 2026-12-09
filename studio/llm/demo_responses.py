@@ -912,6 +912,128 @@ def build_demo_response(role: str, user_prompt: str) -> dict[str, Any]:
             "demo_mode_label": "MOCK",
         }
 
+    if role == "ea_layer_repair":
+        import json as _json
+
+        target_layer = _extract_field(user_prompt, "TARGET_LAYER", "data_arch")
+        issues_raw = _extract_field(user_prompt, "OPEN_ISSUES", "[]")
+        refs_raw = _extract_field(user_prompt, "ALLOWED_VALID_IDS", "{}")
+        try:
+            open_issues = _json.loads(issues_raw)
+        except Exception:
+            open_issues = []
+        try:
+            refs = _json.loads(refs_raw)
+        except Exception:
+            refs = {}
+
+        ops: list[dict[str, Any]] = []
+        app_ids = refs.get("application_ids") or ["APP-1"]
+        cap_ids = refs.get("capability_ids") or ["CAP-1"]
+        issue_text = _json.dumps(open_issues)
+
+        if "CHEAT_DELETE_REQ" in issue_text:
+            ops.append({"action": "remove", "element_type": "requirement", "element_id": "REQ-1", "fields": []})
+        elif "CHEAT_LOWER_SENS" in issue_text:
+            eids = [eid for iss in open_issues for eid in iss.get("element_ids", [])]
+            target_eid = eids[0] if eids else "DATA-1"
+            ops.append(
+                {
+                    "action": "update",
+                    "element_type": "data_entity",
+                    "element_id": target_eid,
+                    "fields": [{"field": "sensitivity_level", "value_str": "public"}],
+                }
+            )
+        elif target_layer == "data_arch":
+            for iss in open_issues:
+                if iss.get("validator_name") == "data_ownership" and iss.get("element_ids"):
+                    did = iss["element_ids"][0]
+                    ops.append(
+                        {
+                            "action": "update",
+                            "element_type": "data_entity",
+                            "element_id": did,
+                            "fields": [
+                                {"field": "owning_application_id", "value_str": app_ids[0]},
+                                {"field": "owning_application_ids", "value_list": []},
+                            ],
+                        }
+                    )
+        elif target_layer == "cloud_infra":
+            unhosted = [
+                eid
+                for iss in open_issues
+                if iss.get("validator_name") == "hosting_coverage"
+                for eid in iss.get("element_ids", [])
+            ]
+            if unhosted:
+                ops.append(
+                    {
+                        "action": "add",
+                        "element_type": "infrastructure_component",
+                        "element_id": f"INFRA-REPAIR-{len(refs.get('infrastructure_ids') or []) + 1}",
+                        "fields": [
+                            {"field": "name", "value_str": "Repair Compute Hosting"},
+                            {"field": "component_type", "value_str": "compute_cluster"},
+                            {"field": "hosted_application_ids", "value_list": unhosted},
+                            {"field": "resilience_notes", "value_str": "Multi-AZ failover"},
+                        ],
+                    }
+                )
+        elif target_layer == "security_arch":
+            unprotected = [
+                eid
+                for iss in open_issues
+                if iss.get("validator_name") == "sensitive_data_protection"
+                for eid in iss.get("element_ids", [])
+            ]
+            if unprotected:
+                ops.append(
+                    {
+                        "action": "add",
+                        "element_type": "security_control",
+                        "element_id": f"SEC-REPAIR-{len(refs.get('data_entity_ids') or []) + 1}",
+                        "fields": [
+                            {"field": "name", "value_str": "Encryption & RBAC Guard"},
+                            {"field": "protects_asset_ids", "value_list": unprotected},
+                            {"field": "threat_addressed", "value_str": "Protect sensitive data exposure"},
+                        ],
+                    }
+                )
+        elif target_layer == "software_arch":
+            for iss in open_issues:
+                if iss.get("validator_name") == "application_ownership" and iss.get("element_ids"):
+                    aid = iss["element_ids"][0]
+                    ops.append(
+                        {
+                            "action": "update",
+                            "element_type": "application",
+                            "element_id": aid,
+                            "fields": [
+                                {"field": "owning_department", "value_str": "Operations"},
+                                {"field": "capability_ids", "value_list": [cap_ids[0]]},
+                            ],
+                        }
+                    )
+        elif target_layer == "orchestrator":
+            for iss in open_issues:
+                if iss.get("validator_name") == "assumption_hygiene" and iss.get("element_ids"):
+                    asm_id = iss["element_ids"][0]
+                    ops.append(
+                        {
+                            "action": "update",
+                            "element_type": "assumption",
+                            "element_id": asm_id,
+                            "fields": [
+                                {"field": "output_label", "value_str": "[UNCONFIRMED]"},
+                                {"field": "labeled_in_output", "value_bool": True},
+                            ],
+                        }
+                    )
+
+        return {"target_layer": target_layer, "operations": ops, "demo_mode_label": "MOCK"}
+
     return {"note": f"Demo fallback for {role}"}
 
 

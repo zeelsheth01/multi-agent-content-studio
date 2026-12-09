@@ -107,6 +107,7 @@ class StudioSettings:
     min_traceable_fact_ratio: float = field(default_factory=lambda: float(os.getenv("MIN_TRACEABLE_FACT_RATIO", "0.80")))
     min_requirement_coverage: float = field(default_factory=lambda: float(os.getenv("MIN_REQUIREMENT_COVERAGE", "1.0")))
     token_budget: int = field(default_factory=lambda: int(os.getenv("DEFAULT_TOKEN_BUDGET", "120000")))
+    max_cost_usd: float = field(default_factory=lambda: float(os.getenv("MAX_COST_USD", "0.60")))
     model_costs_per_1m_tokens: dict[str, float] = field(
         default_factory=lambda: dict(DEFAULT_MODEL_COSTS_PER_1M_TOKENS)
     )

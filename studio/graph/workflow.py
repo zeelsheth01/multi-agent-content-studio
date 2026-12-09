@@ -30,6 +30,7 @@ from studio.ea.agents import (
     validate_architecture_stage_node,
     validate_business_process_node,
 )
+from studio.ea.repair import validation_repair_loop_node
 from studio.ea.schemas import ArchitectState, ArchitectureModel, AudienceMode, PipelineMode
 from studio.ea.templates import IndustryId
 from studio.llm.client import StudioLLMClient
@@ -314,6 +315,10 @@ def create_ea_initial_state(
         agent_logs=[],
         agent_telemetry=[],
         pending_diagram_issues=[],
+        repair_history=[],
+        repair_summary={},
+        cost_usd=0.0,
+        max_cost_usd=settings.max_cost_usd,
         ready_for_export=False,
     )
 
@@ -386,8 +391,9 @@ def build_ea_graph(
     settings: StudioSettings,
     *,
     stop_after: Literal["business_and_process", "layers"] = "layers",
+    enable_repair_loop: bool = False,
 ):
-    """Compile the EA LangGraph workflow respecting `stop_after` and `PIPELINE_MODE` (`mvp` vs `full`)."""
+    """Compile the EA LangGraph workflow respecting `stop_after`, `PIPELINE_MODE`, and optional repair loop."""
     llm = StudioLLMClient(settings)
     graph = StateGraph(ArchitectState)
     graph.add_node("orchestrator", lambda s: orchestrator_node(s, llm, settings))
@@ -398,7 +404,10 @@ def build_ea_graph(
     graph.add_node("data_architecture", lambda s: data_architecture_node(s, llm, settings))
     graph.add_node("cloud_infra", lambda s: cloud_infra_node(s, llm, settings))
     graph.add_node("security_architecture", lambda s: security_architecture_node(s, llm, settings))
-    graph.add_node("validate_architecture", validate_architecture_stage_node)
+    graph.add_node(
+        "validate_architecture",
+        (lambda s: validation_repair_loop_node(s, llm, settings)) if enable_repair_loop else validate_architecture_stage_node,
+    )
 
     def ea_entry_router(
         state: ArchitectState,
@@ -605,16 +614,33 @@ def run_ea_layers(
     *,
     settings: StudioSettings,
     pipeline_mode: PipelineMode | None = None,
+    enable_repair_loop: bool = False,
     on_node_update: Callable[[str, ArchitectState], None] | None = None,
 ) -> ArchitectState:
-    """Run EA graph from Checkpoint 1 (or `layers_pending`) through all enabled layers and full/mvp validation."""
+    """Run EA graph from Checkpoint 1 (or `layers_pending`) through all enabled layers and validation/repair."""
     t0 = time.perf_counter()
     resumed: ArchitectState = dict(state)  # type: ignore[assignment]
     if pipeline_mode is not None:
         resumed["pipeline_mode"] = pipeline_mode
     if resumed.get("checkpoint_stage") not in {"assumptions_resolved", "layers_pending"}:
         resumed = resume_ea_after_assumptions(resumed, settings=settings)
-    app = build_ea_graph(settings, stop_after="layers")
+    app = build_ea_graph(settings, stop_after="layers", enable_repair_loop=enable_repair_loop)
     out: ArchitectState = _execute_graph(app, resumed, on_node_update=on_node_update)  # type: ignore[arg-type, assignment]
     _persist_ea_run_telemetry(out, settings, time.perf_counter() - t0)
     return out
+
+
+def run_ea_validation_and_repair(
+    state: ArchitectState,
+    *,
+    settings: StudioSettings,
+    llm_client: StudioLLMClient | None = None,
+) -> ArchitectState:
+    """Execute deterministic validation + targeted upstream-first repair loop on an existing ArchitectState."""
+    t0 = time.perf_counter()
+    llm = llm_client or StudioLLMClient(settings)
+    working: ArchitectState = dict(state)  # type: ignore[assignment]
+    delta = validation_repair_loop_node(working, llm, settings)
+    working.update(delta)  # type: ignore[typeddict-item]
+    _persist_ea_run_telemetry(working, settings, time.perf_counter() - t0)
+    return working

@@ -7,6 +7,7 @@ from studio.ea.diagrams import (
     resolve_mermaid_with_repair,
     sanitize_mermaid_label,
 )
+from studio.ea.repair import UPSTREAM_REPAIR_ORDER, apply_layer_patch, validation_repair_loop_node
 from studio.ea.schemas import (
     ArchitectState,
     ArchitectureModel,
@@ -52,14 +53,18 @@ __all__ = [
     "MermaidCheckResult",
     "PipelineMode",
     "Process",
+    "RepairRoundTelemetry",
+    "RepairRunSummary",
     "Requirement",
     "ResponsibleLayer",
     "ReviewResult",
     "Risk",
     "SecurityControl",
     "TraceabilityRow",
+    "UPSTREAM_REPAIR_ORDER",
     "ValidationIssue",
     "ValidationReport",
+    "apply_layer_patch",
     "build_traceability_matrix",
     "compute_security_checklist_coverage",
     "load_security_checklist",
@@ -70,4 +75,5 @@ __all__ = [
     "sanitize_mermaid_label",
     "validate_architecture_model",
     "validate_mermaid_structure",
+    "validation_repair_loop_node",
 ]

@@ -293,6 +293,70 @@ class SecurityArchitectureOutput(BaseModel):
     demo_mode_label: str = ""
 
 
+PatchElementType = Literal[
+    "requirement",
+    "capability",
+    "process",
+    "application",
+    "data_entity",
+    "integration",
+    "infrastructure_component",
+    "security_control",
+    "risk",
+    "assumption",
+]
+
+
+class PatchField(BaseModel):
+    """Typed single-field update inside a `PatchOperation` (Gemini schema friendly)."""
+
+    field: str = Field(min_length=1)
+    value_str: str | None = None
+    value_list: list[str] | None = None
+    value_bool: bool | None = None
+
+
+class PatchOperation(BaseModel):
+    """Single targeted add/update/remove operation returned by a layer repair call."""
+
+    action: Literal["add", "update", "remove"]
+    element_type: PatchElementType
+    element_id: str = Field(min_length=1)
+    fields: list[PatchField] = Field(default_factory=list)
+
+
+class LayerPatchOutput(BaseModel):
+    """Small structured patch emitted by one layer during validation repair."""
+
+    target_layer: ResponsibleLayer
+    operations: list[PatchOperation] = Field(default_factory=list)
+    demo_mode_label: str = ""
+
+
+class RepairRoundTelemetry(BaseModel):
+    """Per-round repair telemetry recorded by the validation repair loop."""
+
+    round_number: int
+    issues_before: int
+    issues_after: int
+    layers_repaired: list[str] = Field(default_factory=list)
+    rejected_patches: list[str] = Field(default_factory=list)
+    calls: int = 0
+    tokens: int = 0
+    cost_usd: float = 0.0
+    latency_ms: float = 0.0
+
+
+class RepairRunSummary(BaseModel):
+    """Per-run repair loop summary."""
+
+    rounds_used: int = 0
+    issues_initial: int = 0
+    issues_fixed: int = 0
+    issues_remaining: int = 0
+    stopped_reason: str = ""
+
+
 class Application(EAElementBase):
     """Software system supporting one or more capabilities and owned by a department."""
 
@@ -580,6 +644,10 @@ class ArchitectState(TypedDict, total=False):
     architecture_model: dict[str, Any]
     pending_diagram_issues: list[dict[str, Any]]
     validation_report: dict[str, Any]
+    repair_history: list[dict[str, Any]]
+    repair_summary: dict[str, Any]
+    cost_usd: float
+    max_cost_usd: float
     review_result: dict[str, Any]
     exporter_output: dict[str, Any]
     ready_for_export: bool
