@@ -1,8 +1,8 @@
 {
   "daily_date_utc": "2026-12-09",
   "daily_counts": {
-    "flash_lite": 7,
-    "hydrogen": 0
+    "flash_lite": 67,
+    "hydrogen": 13
   },
   "rows": [
     {
@@ -46,6 +46,174 @@
       "tokens": 5651,
       "cost_usd": 0.007995,
       "latency_s": 63.7075
+    },
+    {
+      "brief_id": "hc_01_complete",
+      "industry": "healthcare",
+      "profile_id": "carefirst_clinics",
+      "complete_brief": true,
+      "config": "full_pipeline",
+      "mode": "LIVE",
+      "generator_model": "gemini-3.5-flash-lite",
+      "reviewer_model": "gemini-4-hydrogen",
+      "embed_model": "gemini-embedding-001",
+      "sdk_version": "3.7.0",
+      "run_date_utc": "2026-12-09",
+      "pipeline_mode": "full",
+      "max_output_tokens": 2048,
+      "thinking_level": "LOW",
+      "requirement_coverage": 1.0,
+      "validator_issues_before": 2,
+      "validator_issues_after": 3,
+      "repair_rounds": 1,
+      "issues_fixed": 2,
+      "diagram_structural_validity_rate": 1.0,
+      "security_checklist_coverage": 0.4,
+      "needs_verification_count": 16,
+      "needs_verification_rate": 0.6667,
+      "questions_asked_count": 0,
+      "scripted_answers_applied": 0,
+      "clarifying_question_precision": 1.0,
+      "clarifying_question_recall": 1.0,
+      "completeness_decision_correct": true,
+      "review_score": 6.2,
+      "review_score_label": "model judgment",
+      "review_rounds_used": 2,
+      "reviewer_calls": 3,
+      "flash_lite_calls": 12,
+      "hydrogen_calls": 3,
+      "search_enabled": false,
+      "grounding_dropped": false,
+      "schema_truncation_errors": "[{\"agent\": \"architecture_review\", \"type\": \"llm_retry_or_schema_repair\", \"detail\": \"retries=1, model=gemini-4-hydrogen\"}]",
+      "tokens": 18531,
+      "cost_usd": 0.040658,
+      "latency_s": 190.0542
+    },
+    {
+      "brief_id": "ss_01_complete",
+      "industry": "saas_startup",
+      "profile_id": "nova_saas",
+      "complete_brief": true,
+      "config": "single_pass",
+      "mode": "LIVE",
+      "generator_model": "gemini-3.5-flash-lite",
+      "reviewer_model": "gemini-4-hydrogen",
+      "embed_model": "gemini-embedding-001",
+      "sdk_version": "3.7.0",
+      "run_date_utc": "2026-12-09",
+      "pipeline_mode": "full",
+      "max_output_tokens": 2048,
+      "thinking_level": "LOW",
+      "requirement_coverage": 1.0,
+      "validator_issues_before": 3,
+      "validator_issues_after": 3,
+      "repair_rounds": 0,
+      "issues_fixed": 0,
+      "diagram_structural_validity_rate": 1.0,
+      "security_checklist_coverage": 0.25,
+      "needs_verification_count": 7,
+      "needs_verification_rate": 0.3333,
+      "questions_asked_count": 0,
+      "scripted_answers_applied": 0,
+      "clarifying_question_precision": 1.0,
+      "clarifying_question_recall": 1.0,
+      "completeness_decision_correct": true,
+      "review_score": 0.0,
+      "review_score_label": "not_run",
+      "review_rounds_used": 0,
+      "reviewer_calls": 0,
+      "flash_lite_calls": 7,
+      "hydrogen_calls": 0,
+      "search_enabled": false,
+      "grounding_dropped": false,
+      "schema_truncation_errors": "[]",
+      "tokens": 5803,
+      "cost_usd": 0.008328,
+      "latency_s": 80.4514
+    },
+    {
+      "brief_id": "ss_01_complete",
+      "industry": "saas_startup",
+      "profile_id": "nova_saas",
+      "complete_brief": true,
+      "config": "full_pipeline",
+      "mode": "LIVE",
+      "generator_model": "gemini-3.5-flash-lite",
+      "reviewer_model": "gemini-4-hydrogen",
+      "embed_model": "gemini-embedding-001",
+      "sdk_version": "3.7.0",
+      "run_date_utc": "2026-12-09",
+      "pipeline_mode": "full",
+      "max_output_tokens": 2048,
+      "thinking_level": "LOW",
+      "requirement_coverage": 1.0,
+      "validator_issues_before": 5,
+      "validator_issues_after": 0,
+      "repair_rounds": 1,
+      "issues_fixed": 5,
+      "diagram_structural_validity_rate": 1.0,
+      "security_checklist_coverage": 0.5,
+      "needs_verification_count": 9,
+      "needs_verification_rate": 0.3913,
+      "questions_asked_count": 0,
+      "scripted_answers_applied": 0,
+      "clarifying_question_precision": 1.0,
+      "clarifying_question_recall": 1.0,
+      "completeness_decision_correct": true,
+      "review_score": 6.4,
+      "review_score_label": "model judgment",
+      "review_rounds_used": 2,
+      "reviewer_calls": 3,
+      "flash_lite_calls": 13,
+      "hydrogen_calls": 3,
+      "search_enabled": false,
+      "grounding_dropped": false,
+      "schema_truncation_errors": "[{\"agent\": \"business_architecture\", \"type\": \"llm_retry_or_schema_repair\", \"detail\": \"retries=1, model=gemini-3.5-flash-lite\"}, {\"agent\": \"architecture_review\", \"type\": \"llm_retry_or_schema_repair\", \"detail\": \"retries=1, model=gemini-4-hydrogen\"}]",
+      "tokens": 18984,
+      "cost_usd": 0.044711,
+      "latency_s": 199.9065
+    },
+    {
+      "brief_id": "inc_04_education",
+      "industry": "education",
+      "profile_id": "vidya_edtech",
+      "complete_brief": false,
+      "config": "full_pipeline",
+      "mode": "LIVE",
+      "generator_model": "gemini-3.5-flash-lite",
+      "reviewer_model": "gemini-4-hydrogen",
+      "embed_model": "gemini-embedding-001",
+      "sdk_version": "3.7.0",
+      "run_date_utc": "2026-12-09",
+      "pipeline_mode": "full",
+      "max_output_tokens": 2048,
+      "thinking_level": "LOW",
+      "requirement_coverage": 1.0,
+      "validator_issues_before": 3,
+      "validator_issues_after": 1,
+      "repair_rounds": 2,
+      "issues_fixed": 2,
+      "diagram_structural_validity_rate": 1.0,
+      "security_checklist_coverage": 0.5,
+      "needs_verification_count": 8,
+      "needs_verification_rate": 0.4706,
+      "questions_asked_count": 5,
+      "scripted_answers_applied": 5,
+      "clarifying_question_precision": 1.0,
+      "clarifying_question_recall": 1.0,
+      "completeness_decision_correct": true,
+      "review_score": 6.4,
+      "review_score_label": "model judgment",
+      "review_rounds_used": 2,
+      "reviewer_calls": 2,
+      "flash_lite_calls": 12,
+      "hydrogen_calls": 2,
+      "search_enabled": false,
+      "grounding_dropped": false,
+      "schema_truncation_errors": "[]",
+      "tokens": 16187,
+      "cost_usd": 0.03882,
+      "latency_s": 147.1558
     }
   ],
   "blind_artifacts": [
@@ -448,6 +616,1658 @@
         "deployment_diagram": "flowchart TD\n  subgraph INFRA-01[\"API Gateway web_gateway\"]\n    APP-01[\"EHR Core System\"]\n  end\n  subgraph INFRA-02[\"Core Compute Cluster compute_cluster\"]\n    INFRA-02_NODE[\"Core Compute Cluster compute_cluster\"]\n  end\n  subgraph INFRA-03[\"Analytics Processing Engine compute_cluster\"]\n    APP-02[\"Cloud Analytics Engine\"]\n  end\n  subgraph INFRA-04[\"Primary Patient Database managed_database\"]\n    INFRA-04_NODE[\"Primary Patient Database managed_database\"]\n  end\n  APP-01 -->|REST| APP-02",
         "mermaid_diagrams": {},
         "needs_verification_count": 9
+      }
+    },
+    {
+      "brief_id": "hc_01_complete",
+      "industry": "healthcare",
+      "profile_id": "carefirst_clinics",
+      "pipeline_mode": "full",
+      "config": "full_pipeline",
+      "mode": "LIVE",
+      "review_score": 6.2,
+      "validator_issues_after": 3,
+      "requirement_coverage": 1.0,
+      "tokens": 18531,
+      "cost_usd": 0.040658,
+      "latency_s": 190.0542,
+      "architecture_model": {
+        "company_name": "CareFirst Outpatient Network",
+        "industry": "healthcare",
+        "executive_summary": "",
+        "recommended_style": "modular_monolith",
+        "style_tradeoffs": [
+          "Faster rollout timeline for compliance",
+          "Easier management of zero chart loss transactions",
+          "Lower initial operational complexity compared to distributed microservices"
+        ],
+        "style_driving_requirement_ids": [
+          "REQ-001",
+          "REQ-002",
+          "REQ-003"
+        ],
+        "scalability_notes": "The infrastructure scales horizontally to support 25 percent annual growth in patient visits while maintaining HIPAA compliance and zero chart loss guarantees.",
+        "ai_automation_opportunities": [],
+        "departments": [
+          {
+            "name": "Clinical Care",
+            "responsibilities": "Deliver patient care, ensure zero chart loss, and maintain accurate clinical records."
+          },
+          {
+            "name": "Patient Scheduling",
+            "responsibilities": "Manage outpatient clinic schedules and support annual patient visit growth."
+          },
+          {
+            "name": "Billing & Claims",
+            "responsibilities": "Handle financial transactions, insurance claims, and revenue cycle operations."
+          },
+          {
+            "name": "Compliance & Privacy",
+            "responsibilities": "Enforce HIPAA regulations, PHI privacy, audit logs, and patient consent auditability."
+          },
+          {
+            "name": "IT",
+            "responsibilities": "Manage systems architecture, EHR infrastructure, and non-functional scalability."
+          }
+        ],
+        "entity_relationships": [
+          {
+            "from_entity_id": "ENT-001",
+            "to_entity_id": "ENT-002",
+            "cardinality": "one_to_many",
+            "label": "has_charts"
+          },
+          {
+            "from_entity_id": "ENT-001",
+            "to_entity_id": "ENT-003",
+            "cardinality": "one_to_many",
+            "label": "audited_by"
+          }
+        ],
+        "storage_choices": [
+          {
+            "entity_group": "Clinical Core",
+            "entity_ids": [
+              "ENT-001",
+              "ENT-002"
+            ],
+            "storage_type": "relational_sql",
+            "rationale": "ACID compliance required for zero chart loss guarantees."
+          },
+          {
+            "entity_group": "Audit Storage",
+            "entity_ids": [
+              "ENT-003"
+            ],
+            "storage_type": "object_storage",
+            "rationale": "Write-once-read-many (WORM) storage for immutable compliance logs."
+          }
+        ],
+        "requirements": [
+          {
+            "id": "REQ-001",
+            "needs_verification": false,
+            "source_ref": "Company Brief",
+            "text": "Enforce strict HIPAA protected health information (PHI) privacy and audit logs.",
+            "req_type": "compliance",
+            "source": "user"
+          },
+          {
+            "id": "REQ-002",
+            "needs_verification": false,
+            "source_ref": "Company Brief",
+            "text": "Support 110,000 annual patient visits growing 25% per year.",
+            "req_type": "non_functional",
+            "source": "user"
+          },
+          {
+            "id": "REQ-003",
+            "needs_verification": false,
+            "source_ref": "Company Brief",
+            "text": "Top priorities include patient consent auditability and zero chart loss.",
+            "req_type": "functional",
+            "source": "user"
+          }
+        ],
+        "capabilities": [
+          {
+            "id": "CAP-001",
+            "needs_verification": false,
+            "source_ref": "user",
+            "name": "HIPAA Privacy and Audit Logging",
+            "owning_department": "Compliance & Privacy",
+            "requirement_ids": [
+              "REQ-001"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-002",
+            "needs_verification": true,
+            "source_ref": "user",
+            "name": "Scalable Visit Infrastructure",
+            "owning_department": "IT",
+            "requirement_ids": [
+              "REQ-002"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-003",
+            "needs_verification": false,
+            "source_ref": "user",
+            "name": "Consent Auditability and Zero Chart Loss",
+            "owning_department": "Clinical Care",
+            "requirement_ids": [
+              "REQ-003"
+            ],
+            "manual": false
+          }
+        ],
+        "processes": [
+          {
+            "id": "PROC-001",
+            "needs_verification": true,
+            "source_ref": "REQ-003",
+            "name": "Patient Consent and Chart Management Process",
+            "steps": [
+              "S1: Capture Patient Consent",
+              "S2: Verify Consent Auditability",
+              "S3: Store Chart Securely"
+            ],
+            "actors": [
+              "Clinical Staff",
+              "Patient"
+            ],
+            "capability_ids": [
+              "CAP-003"
+            ],
+            "supporting_application_ids": [
+              "APP-001"
+            ],
+            "structured_steps": [
+              {
+                "step_id": "S1",
+                "label": "Capture Patient Consent",
+                "actor": "Patient",
+                "step_type": "task"
+              },
+              {
+                "step_id": "S2",
+                "label": "Verify Consent Auditability",
+                "actor": "Clinical Staff",
+                "step_type": "decision"
+              },
+              {
+                "step_id": "S3",
+                "label": "Store Chart Securely",
+                "actor": "Clinical Staff",
+                "step_type": "task"
+              }
+            ],
+            "transitions": [
+              {
+                "from_step_id": "S1",
+                "to_step_id": "S2",
+                "condition_label": "Consent Provided"
+              },
+              {
+                "from_step_id": "S2",
+                "to_step_id": "S3",
+                "condition_label": "Valid"
+              }
+            ],
+            "bottleneck_hypotheses": [
+              {
+                "hypothesis_id": "H1",
+                "step_ids": [
+                  "S2"
+                ],
+                "description": "Manual consent verification may cause delays in chart processing.",
+                "status_label": "hypothesis, needs verification"
+              }
+            ],
+            "bottlenecks": [
+              "[S2] (hypothesis, needs verification) Manual consent verification may cause delays in chart processing."
+            ],
+            "raw_mermaid": "",
+            "mermaid_diagram": "flowchart TD\n  S1[\"Capture Patient Consent - Patient\"]\n  S2{\"Verify Consent Auditability - Clinical Staff\"}\n  S3[\"Store Chart Securely - Clinical Staff\"]\n  S1 -->|Consent Provided| S2\n  S2 -->|Valid| S3",
+            "mermaid_status_note": "Passed structural validation (structural_python)."
+          }
+        ],
+        "applications": [
+          {
+            "id": "APP-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "EHR Core Platform",
+            "purpose": "Manages patient visits, clinical charts, and zero chart loss guarantees.",
+            "owning_department": "Clinical Care",
+            "capability_ids": [
+              "CAP-002",
+              "CAP-003"
+            ],
+            "integration_ids": [
+              "INT-001"
+            ],
+            "architecture_style": "modular_monolith",
+            "vendor": "GenericEHR Vendor",
+            "pricing_note": ""
+          },
+          {
+            "id": "APP-002",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Compliance Audit Logger",
+            "purpose": "Enforces strict HIPAA protected health information privacy and audit logs.",
+            "owning_department": "Compliance & Privacy",
+            "capability_ids": [
+              "CAP-001"
+            ],
+            "integration_ids": [
+              "INT-001"
+            ],
+            "architecture_style": "microservices",
+            "vendor": "AuditShield",
+            "pricing_note": ""
+          }
+        ],
+        "data_entities": [
+          {
+            "id": "ENT-001",
+            "needs_verification": false,
+            "source_ref": "PROC-001",
+            "name": "Patient Record",
+            "attributes": [
+              "patient_id",
+              "first_name",
+              "last_name",
+              "date_of_birth",
+              "created_at"
+            ],
+            "owning_application_id": "APP-001",
+            "owning_application_ids": [
+              "APP-001"
+            ],
+            "sensitivity_level": "restricted",
+            "is_sensitive": true
+          },
+          {
+            "id": "ENT-002",
+            "needs_verification": false,
+            "source_ref": "PROC-001",
+            "name": "Clinical Chart",
+            "attributes": [
+              "chart_id",
+              "patient_id",
+              "provider_id",
+              "notes",
+              "updated_at"
+            ],
+            "owning_application_id": "APP-001",
+            "owning_application_ids": [
+              "APP-001"
+            ],
+            "sensitivity_level": "restricted",
+            "is_sensitive": true
+          },
+          {
+            "id": "ENT-003",
+            "needs_verification": false,
+            "source_ref": "PROC-001",
+            "name": "Audit Log",
+            "attributes": [
+              "log_id",
+              "actor_id",
+              "action_type",
+              "timestamp",
+              "payload_hash"
+            ],
+            "owning_application_id": "APP-002",
+            "owning_application_ids": [
+              "APP-002"
+            ],
+            "sensitivity_level": "confidential",
+            "is_sensitive": true
+          }
+        ],
+        "integrations": [
+          {
+            "id": "INT-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "source_application_id": "APP-001",
+            "target_application_id": "APP-002",
+            "protocol": "Event_Bus",
+            "data_exchanged": "HIPAA audit logs and consent events"
+          }
+        ],
+        "infrastructure_components": [
+          {
+            "id": "COMP-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "API Gateway",
+            "component_type": "web_gateway",
+            "hosted_application_ids": [
+              "APP-001",
+              "APP-002"
+            ],
+            "resilience_notes": "Multi-region load balancing with auto-scaling to handle peak patient visit traffic.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "COMP-002",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "EHR Compute Cluster",
+            "component_type": "compute_cluster",
+            "hosted_application_ids": [
+              "APP-001"
+            ],
+            "resilience_notes": "Configured with Kubernetes horizontal pod autoscalers and node redundancy across availability zones.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "COMP-003",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Clinical Database",
+            "component_type": "managed_database",
+            "hosted_application_ids": [
+              "APP-001"
+            ],
+            "resilience_notes": "Multi-AZ deployment with synchronous replication and automated point-in-time recovery for zero chart loss.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "COMP-004",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Audit Log Workers",
+            "component_type": "serverless_workers",
+            "hosted_application_ids": [
+              "APP-002"
+            ],
+            "resilience_notes": "Event-driven serverless functions with automatic retries and dead-letter queues.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "COMP-005",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Integration Message Bus",
+            "component_type": "message_broker",
+            "hosted_application_ids": [
+              "APP-001",
+              "APP-002"
+            ],
+            "resilience_notes": "Partitioned topic structure with high durability and replication factor of three.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "COMP-006",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Secure Object Store",
+            "component_type": "object_store",
+            "hosted_application_ids": [
+              "APP-001",
+              "APP-002"
+            ],
+            "resilience_notes": "Server-side encryption with versioning and lifecycle policies for long-term HIPAA compliance archives.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          }
+        ],
+        "security_controls": [
+          {
+            "id": "CTRL-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "PHI Encryption & Access Governance",
+            "protects_asset_ids": [
+              "ENT-001",
+              "ENT-002"
+            ],
+            "requirement_ids": [
+              "REQ-001"
+            ],
+            "threat_addressed": "Unauthorized read/write access to restricted patient records (ENT-001, ENT-002) mitigating RSK-001",
+            "compliance_standard": "HIPAA"
+          }
+        ],
+        "risks": [
+          {
+            "id": "RSK-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "description": "Potential unauthorized read access to restricted patient records via EHR Core Platform",
+            "severity": "critical",
+            "mitigation": "Enforce strict RBAC and column-level encryption for all clinical tables",
+            "owner": "Security Engineering",
+            "assessment_label": "assessment, needs expert review"
+          }
+        ],
+        "assumptions": [
+          {
+            "id": "ASM-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "text": "Cloud-based EHR migration is permissible under their compliance framework to achieve the 6-month rollout timeline.",
+            "rationale": "The brief mentions an on-prem EHR and a constrained 6-month timeline, but does not specify if cloud solutions are acceptable.",
+            "confirmed_by_user": true,
+            "labeled_in_output": false,
+            "output_label": "[CONFIRMED]"
+          },
+          {
+            "id": "ASM-002",
+            "needs_verification": true,
+            "source_ref": null,
+            "text": "The 25% annual visit growth will be absorbed through cloud auto-scaling infrastructure without architectural redesign.",
+            "rationale": "Derived from REQ-002 annual visit growth projections.",
+            "confirmed_by_user": false,
+            "labeled_in_output": false,
+            "output_label": ""
+          },
+          {
+            "id": "ASM-003",
+            "needs_verification": true,
+            "source_ref": null,
+            "text": "Zero chart loss requires synchronous multi-region database replication to achieve RPO=0 and RTO<15 minutes.",
+            "rationale": "Derived from REQ-003 zero chart loss priority.",
+            "confirmed_by_user": false,
+            "labeled_in_output": false,
+            "output_label": ""
+          }
+        ],
+        "data_er_diagram": "erDiagram\n  ENT-001 {\n    string entity_name \"Patient Record\"\n    string patient_id PK\n    string first_name\n    string last_name\n    string date_of_birth\n    string created_at\n  }\n  ENT-002 {\n    string entity_name \"Clinical Chart\"\n    string chart_id PK\n    string patient_id\n    string provider_id\n    string notes\n    string updated_at\n  }\n  ENT-003 {\n    string entity_name \"Audit Log\"\n    string log_id PK\n    string actor_id\n    string action_type\n    string timestamp\n    string payload_hash\n  }\n  ENT-001 ||--o{ ENT-002 : has_charts\n  ENT-001 ||--o{ ENT-003 : audited_by",
+        "deployment_diagram": "flowchart TD\n  subgraph COMP-001[\"API Gateway web_gateway\"]\n    APP-001[\"EHR Core Platform\"]\n    APP-002[\"Compliance Audit Logger\"]\n  end\n  subgraph COMP-002[\"EHR Compute Cluster compute_cluster\"]\n    COMP-002_NODE[\"EHR Compute Cluster compute_cluster\"]\n  end\n  subgraph COMP-003[\"Clinical Database managed_database\"]\n    COMP-003_NODE[\"Clinical Database managed_database\"]\n  end\n  subgraph COMP-004[\"Audit Log Workers serverless_workers\"]\n    COMP-004_NODE[\"Audit Log Workers serverless_workers\"]\n  end\n  subgraph COMP-005[\"Integration Message Bus message_broker\"]\n    COMP-005_NODE[\"Integration Message Bus message_broker\"]\n  end\n  subgraph COMP-006[\"Secure Object Store object_store\"]\n    COMP-006_NODE[\"Secure Object Store object_store\"]\n  end\n  APP-001 -->|Event_Bus| APP-002",
+        "mermaid_diagrams": {},
+        "needs_verification_count": 16
+      }
+    },
+    {
+      "brief_id": "ss_01_complete",
+      "industry": "saas_startup",
+      "profile_id": "nova_saas",
+      "pipeline_mode": "full",
+      "config": "single_pass",
+      "mode": "LIVE",
+      "review_score": 0.0,
+      "validator_issues_after": 3,
+      "requirement_coverage": 1.0,
+      "tokens": 5803,
+      "cost_usd": 0.008328,
+      "latency_s": 80.4514,
+      "architecture_model": {
+        "company_name": "NovaFlow B2B SaaS",
+        "industry": "saas_startup",
+        "executive_summary": "",
+        "recommended_style": "modular_monolith",
+        "style_tradeoffs": [
+          "Faster initial development and easier maintenance",
+          "Lower operational overhead compared to distributed systems",
+          "Potential scaling bottlenecks if modules are not cleanly decoupled"
+        ],
+        "style_driving_requirement_ids": [
+          "REQ-01",
+          "REQ-04",
+          "ASM-01"
+        ],
+        "scalability_notes": "The infrastructure scales horizontally via auto-scaling groups on the compute layer and managed database replicas, ensuring performance remains stable under load while adhering strictly to resource constraints.",
+        "ai_automation_opportunities": [],
+        "departments": [
+          {
+            "name": "Product Engineering",
+            "responsibilities": "Develops and maintains multi-tenant architecture, SSO, and security features."
+          },
+          {
+            "name": "Security",
+            "responsibilities": "Manages compliance, audit logs, and SOC 2 readiness."
+          },
+          {
+            "name": "Finance",
+            "responsibilities": "Oversees infrastructure costs and budget adherence."
+          }
+        ],
+        "entity_relationships": [
+          {
+            "from_entity_id": "ENT-01",
+            "to_entity_id": "ENT-02",
+            "cardinality": "one_to_one",
+            "label": "has_configuration"
+          }
+        ],
+        "storage_choices": [
+          {
+            "entity_group": "Workspace Management",
+            "entity_ids": [
+              "ENT-01",
+              "ENT-02"
+            ],
+            "storage_type": "relational_sql",
+            "rationale": "Relational storage ensures ACID compliance for tenant isolation and workspace provisioning."
+          }
+        ],
+        "requirements": [
+          {
+            "id": "REQ-01",
+            "needs_verification": false,
+            "source_ref": "brief",
+            "text": "Support multi-tenant workspace isolation for 350 business customers scaling 5x.",
+            "req_type": "functional",
+            "source": "user"
+          },
+          {
+            "id": "REQ-02",
+            "needs_verification": false,
+            "source_ref": "brief",
+            "text": "Implement enterprise SSO and comprehensive audit logs.",
+            "req_type": "compliance",
+            "source": "user"
+          },
+          {
+            "id": "REQ-03",
+            "needs_verification": false,
+            "source_ref": "brief",
+            "text": "Achieve SOC 2 compliance for enterprise buyers.",
+            "req_type": "compliance",
+            "source": "user"
+          },
+          {
+            "id": "REQ-04",
+            "needs_verification": false,
+            "source_ref": "brief",
+            "text": "Maintain infrastructure costs within a lean budget capped at $3.5k/mo.",
+            "req_type": "non_functional",
+            "source": "user"
+          }
+        ],
+        "capabilities": [
+          {
+            "id": "CAP-01",
+            "needs_verification": false,
+            "source_ref": null,
+            "name": "Multi-Tenant Workspace Isolation",
+            "owning_department": "Product Engineering",
+            "requirement_ids": [
+              "REQ-01"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-02",
+            "needs_verification": false,
+            "source_ref": null,
+            "name": "Enterprise SSO and Audit Logging",
+            "owning_department": "Product Engineering",
+            "requirement_ids": [
+              "REQ-02"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-03",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "SOC 2 Compliance Management",
+            "owning_department": "Security",
+            "requirement_ids": [
+              "REQ-03"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-04",
+            "needs_verification": false,
+            "source_ref": null,
+            "name": "Infrastructure Cost Optimization",
+            "owning_department": "Finance",
+            "requirement_ids": [
+              "REQ-04"
+            ],
+            "manual": false
+          }
+        ],
+        "processes": [
+          {
+            "id": "PROC-01",
+            "needs_verification": true,
+            "source_ref": "REQ-01",
+            "name": "Workspace Provisioning and Isolation",
+            "steps": [
+              "S1: Receive tenant workspace creation request",
+              "S2: Isolate tenant workspace resources",
+              "S3: Verify tenant isolation boundaries"
+            ],
+            "actors": [
+              "Product Engineering"
+            ],
+            "capability_ids": [
+              "CAP-01"
+            ],
+            "supporting_application_ids": [],
+            "structured_steps": [
+              {
+                "step_id": "S1",
+                "label": "Receive tenant workspace creation request",
+                "actor": "Product Engineering",
+                "step_type": "task"
+              },
+              {
+                "step_id": "S2",
+                "label": "Isolate tenant workspace resources",
+                "actor": "Product Engineering",
+                "step_type": "task"
+              },
+              {
+                "step_id": "S3",
+                "label": "Verify tenant isolation boundaries",
+                "actor": "Product Engineering",
+                "step_type": "decision"
+              }
+            ],
+            "transitions": [
+              {
+                "from_step_id": "S1",
+                "to_step_id": "S2",
+                "condition_label": ""
+              },
+              {
+                "from_step_id": "S2",
+                "to_step_id": "S3",
+                "condition_label": "Resources allocated"
+              }
+            ],
+            "bottleneck_hypotheses": [
+              {
+                "hypothesis_id": "HYP-01",
+                "step_ids": [
+                  "S2"
+                ],
+                "description": "Manual isolation steps may cause delays as tenant volume scales 5x.",
+                "status_label": "hypothesis, needs verification"
+              }
+            ],
+            "bottlenecks": [
+              "[S2] (hypothesis, needs verification) Manual isolation steps may cause delays as tenant volume scales 5x."
+            ],
+            "raw_mermaid": "",
+            "mermaid_diagram": "flowchart TD\n  S1[\"Receive tenant workspace creation request - Product Engineering\"]\n  S2[\"Isolate tenant workspace resources - Product Engineering\"]\n  S3{\"Verify tenant isolation boundaries - Product Engineering\"}\n  S1 --> S2\n  S2 -->|Resources allocated| S3",
+            "mermaid_status_note": "Passed structural validation (structural_python)."
+          }
+        ],
+        "applications": [
+          {
+            "id": "APP-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Core Workspace Platform",
+            "purpose": "Provides multi-tenant workspace isolation and enterprise SSO.",
+            "owning_department": "Product Engineering",
+            "capability_ids": [
+              "CAP-01",
+              "CAP-02"
+            ],
+            "integration_ids": [
+              "INT-01"
+            ],
+            "architecture_style": "modular_monolith",
+            "vendor": "Custom Django",
+            "pricing_note": ""
+          }
+        ],
+        "data_entities": [
+          {
+            "id": "ENT-01",
+            "needs_verification": false,
+            "source_ref": null,
+            "name": "Workspace",
+            "attributes": [
+              "workspace_id",
+              "name",
+              "status",
+              "created_at"
+            ],
+            "owning_application_id": "APP-01",
+            "owning_application_ids": [],
+            "sensitivity_level": "internal",
+            "is_sensitive": false
+          },
+          {
+            "id": "ENT-02",
+            "needs_verification": false,
+            "source_ref": null,
+            "name": "Tenant Configuration",
+            "attributes": [
+              "config_id",
+              "workspace_id",
+              "settings_json"
+            ],
+            "owning_application_id": "APP-01",
+            "owning_application_ids": [],
+            "sensitivity_level": "confidential",
+            "is_sensitive": true
+          }
+        ],
+        "integrations": [
+          {
+            "id": "INT-01",
+            "needs_verification": false,
+            "source_ref": null,
+            "source_application_id": "APP-01",
+            "target_application_id": "APP-01",
+            "protocol": "REST",
+            "data_exchanged": "Workspace configuration and audit logs"
+          }
+        ],
+        "infrastructure_components": [
+          {
+            "id": "INF-01",
+            "needs_verification": false,
+            "source_ref": "APP-01",
+            "name": "API Gateway",
+            "component_type": "web_gateway",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Deployed across multiple availability zones with automated failover and rate limiting.",
+            "vendor": "CloudProvider",
+            "pricing_note": ""
+          },
+          {
+            "id": "INF-02",
+            "needs_verification": false,
+            "source_ref": "APP-01",
+            "name": "Kubernetes Compute Cluster",
+            "component_type": "compute_cluster",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Auto-scaling node groups configured with pod disruption budgets.",
+            "vendor": "CloudProvider",
+            "pricing_note": ""
+          },
+          {
+            "id": "INF-03",
+            "needs_verification": false,
+            "source_ref": "APP-01",
+            "name": "Managed Relational Database",
+            "component_type": "managed_database",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Multi-AZ deployment with automated daily backups and synchronous standby replication.",
+            "vendor": "CloudProvider",
+            "pricing_note": ""
+          },
+          {
+            "id": "INF-04",
+            "needs_verification": false,
+            "source_ref": "APP-01",
+            "name": "Redis Cache Tier",
+            "component_type": "cache_tier",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Cluster mode enabled with replica nodes for high availability and session persistence.",
+            "vendor": "CloudProvider",
+            "pricing_note": ""
+          }
+        ],
+        "security_controls": [
+          {
+            "id": "SEC-01",
+            "needs_verification": true,
+            "source_ref": "ENT-02",
+            "name": "Confidential Data Encryption at Rest",
+            "protects_asset_ids": [
+              "ENT-02",
+              "APP-01"
+            ],
+            "requirement_ids": [
+              "REQ-01"
+            ],
+            "threat_addressed": "Unauthorized access to confidential tenant configuration data in storage.",
+            "compliance_standard": "SOC2"
+          }
+        ],
+        "risks": [
+          {
+            "id": "RSK-01",
+            "needs_verification": true,
+            "source_ref": "INF-03",
+            "description": "Potential exposure of sensitive tenant data stored in the managed relational database if misconfigured.",
+            "severity": "high",
+            "mitigation": "Enforce strict IAM roles, encryption at rest via KMS, and regular security audits.",
+            "owner": "Security Team",
+            "assessment_label": "assessment, needs expert review"
+          }
+        ],
+        "assumptions": [
+          {
+            "id": "ASM-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "text": "The existing Django monolithic application will be retained while refactoring data access layers for tenant isolation rather than an immediate rewrite to microservices.",
+            "rationale": "Given the 45-person team size and $3.5k/mo budget, a rewrite is infeasible; evolutionary refactoring of the monolith is assumed.",
+            "confirmed_by_user": true,
+            "labeled_in_output": false,
+            "output_label": "[CONFIRMED]"
+          },
+          {
+            "id": "ASM-02",
+            "needs_verification": true,
+            "source_ref": null,
+            "text": "Finance department will directly monitor cloud infrastructure expenses to maintain the $3.5k/mo cap.",
+            "rationale": "Ensures accountability for REQ-04.",
+            "confirmed_by_user": false,
+            "labeled_in_output": true,
+            "output_label": "[UNCONFIRMED]"
+          }
+        ],
+        "data_er_diagram": "erDiagram\n  ENT-01 {\n    string entity_name \"Workspace\"\n    string workspace_id PK\n    string name\n    string status\n    string created_at\n  }\n  ENT-02 {\n    string entity_name \"Tenant Configuration\"\n    string config_id PK\n    string workspace_id\n    string settings_json\n  }\n  ENT-01 ||--|| ENT-02 : has_configuration",
+        "deployment_diagram": "flowchart TD\n  subgraph INF-01[\"API Gateway web_gateway\"]\n    APP-01[\"Core Workspace Platform\"]\n  end\n  subgraph INF-02[\"Kubernetes Compute Cluster compute_cluster\"]\n    INF-02_NODE[\"Kubernetes Compute Cluster compute_cluster\"]\n  end\n  subgraph INF-03[\"Managed Relational Database managed_database\"]\n    INF-03_NODE[\"Managed Relational Database managed_database\"]\n  end\n  subgraph INF-04[\"Redis Cache Tier cache_tier\"]\n    INF-04_NODE[\"Redis Cache Tier cache_tier\"]\n  end",
+        "mermaid_diagrams": {},
+        "needs_verification_count": 7
+      }
+    },
+    {
+      "brief_id": "ss_01_complete",
+      "industry": "saas_startup",
+      "profile_id": "nova_saas",
+      "pipeline_mode": "full",
+      "config": "full_pipeline",
+      "mode": "LIVE",
+      "review_score": 6.4,
+      "validator_issues_after": 0,
+      "requirement_coverage": 1.0,
+      "tokens": 18984,
+      "cost_usd": 0.044711,
+      "latency_s": 199.9065,
+      "architecture_model": {
+        "company_name": "NovaFlow B2B SaaS",
+        "industry": "saas_startup",
+        "executive_summary": "",
+        "recommended_style": "modular_monolith",
+        "style_tradeoffs": [
+          "Easier maintenance and lower infrastructure cost",
+          "May require refactoring if scaling needs drastically change"
+        ],
+        "style_driving_requirement_ids": [
+          "REQ-004"
+        ],
+        "scalability_notes": "The architecture scales horizontally via compute auto-scaling groups and a managed database cluster.",
+        "ai_automation_opportunities": [],
+        "departments": [
+          {
+            "name": "Product Engineering",
+            "responsibilities": "Develop core product features, multi-tenant workspaces, infrastructure, and tools."
+          },
+          {
+            "name": "Sales & Onboarding",
+            "responsibilities": "Handle customer onboarding workflows and subscription sales."
+          },
+          {
+            "name": "Customer Support",
+            "responsibilities": "Assist customers with usage and workspace management."
+          },
+          {
+            "name": "Finance",
+            "responsibilities": "Manage subscription billing, revenue, and budget caps."
+          },
+          {
+            "name": "Security",
+            "responsibilities": "Ensure SOC 2 compliance, implement SSO, and manage audit logs."
+          }
+        ],
+        "entity_relationships": [
+          {
+            "from_entity_id": "ENT-001",
+            "to_entity_id": "ENT-002",
+            "cardinality": "one_to_many",
+            "label": "has_subscription"
+          }
+        ],
+        "storage_choices": [
+          {
+            "entity_group": "Workspace Management",
+            "entity_ids": [
+              "ENT-001",
+              "ENT-002"
+            ],
+            "storage_type": "relational_sql",
+            "rationale": "Relational storage ensures ACID compliance for tenant isolation and subscription records."
+          }
+        ],
+        "requirements": [
+          {
+            "id": "REQ-001",
+            "needs_verification": false,
+            "source_ref": "brief",
+            "text": "Support multi-tenant workspaces with proper isolation for enterprise buyers.",
+            "req_type": "functional",
+            "source": "user"
+          },
+          {
+            "id": "REQ-002",
+            "needs_verification": false,
+            "source_ref": "brief",
+            "text": "Implement subscription billing and customer onboarding workflows.",
+            "req_type": "functional",
+            "source": "user"
+          },
+          {
+            "id": "REQ-003",
+            "needs_verification": false,
+            "source_ref": "brief",
+            "text": "Achieve SOC 2 compliance, implement SSO, and provide audit logs for enterprise buyers.",
+            "req_type": "compliance",
+            "source": "user"
+          },
+          {
+            "id": "REQ-004",
+            "needs_verification": false,
+            "source_ref": "brief",
+            "text": "Maintain infrastructure and tooling costs within a lean budget capped at $3.5k/mo.",
+            "req_type": "non_functional",
+            "source": "user"
+          }
+        ],
+        "capabilities": [
+          {
+            "id": "CAP-001",
+            "needs_verification": false,
+            "source_ref": "REQ-001",
+            "name": "Multi-Tenant Workspaces",
+            "owning_department": "Product Engineering",
+            "requirement_ids": [
+              "REQ-001"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-002",
+            "needs_verification": false,
+            "source_ref": "REQ-002",
+            "name": "Subscription Billing and Onboarding",
+            "owning_department": "Sales & Onboarding",
+            "requirement_ids": [
+              "REQ-002"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-003",
+            "needs_verification": false,
+            "source_ref": "REQ-003",
+            "name": "Security Compliance and SSO",
+            "owning_department": "Security",
+            "requirement_ids": [
+              "REQ-003"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-004",
+            "needs_verification": false,
+            "source_ref": "REQ-004",
+            "name": "Cost Management and Infrastructure",
+            "owning_department": "Finance",
+            "requirement_ids": [
+              "REQ-004"
+            ],
+            "manual": false
+          }
+        ],
+        "processes": [
+          {
+            "id": "PROC-001",
+            "needs_verification": true,
+            "source_ref": "REQ-002",
+            "name": "Customer Subscription and Onboarding Process",
+            "steps": [
+              "STEP-001: Submit Subscription Request",
+              "STEP-002: Verify Payment Details",
+              "STEP-003: Provision Tenant Workspace"
+            ],
+            "actors": [
+              "Customer",
+              "Platform Admin",
+              "Sales System"
+            ],
+            "capability_ids": [
+              "CAP-002"
+            ],
+            "supporting_application_ids": [
+              "APP-001",
+              "APP-002"
+            ],
+            "structured_steps": [
+              {
+                "step_id": "STEP-001",
+                "label": "Submit Subscription Request",
+                "actor": "Customer",
+                "step_type": "task"
+              },
+              {
+                "step_id": "STEP-002",
+                "label": "Verify Payment Details",
+                "actor": "Sales System",
+                "step_type": "decision"
+              },
+              {
+                "step_id": "STEP-003",
+                "label": "Provision Tenant Workspace",
+                "actor": "Platform Admin",
+                "step_type": "task"
+              }
+            ],
+            "transitions": [
+              {
+                "from_step_id": "STEP-001",
+                "to_step_id": "STEP-002",
+                "condition_label": "Form Submitted"
+              },
+              {
+                "from_step_id": "STEP-002",
+                "to_step_id": "STEP-003",
+                "condition_label": "Payment Valid"
+              }
+            ],
+            "bottleneck_hypotheses": [
+              {
+                "hypothesis_id": "HYP-001",
+                "step_ids": [
+                  "STEP-003"
+                ],
+                "description": "Manual workspace provisioning may cause delays in customer onboarding.",
+                "status_label": "hypothesis, needs verification"
+              }
+            ],
+            "bottlenecks": [
+              "[STEP-003] (hypothesis, needs verification) Manual workspace provisioning may cause delays in customer onboarding."
+            ],
+            "raw_mermaid": "",
+            "mermaid_diagram": "flowchart TD\n  STEP-001[\"Submit Subscription Request - Customer\"]\n  STEP-002{\"Verify Payment Details - Sales System\"}\n  STEP-003[\"Provision Tenant Workspace - Platform Admin\"]\n  STEP-001 -->|Form Submitted| STEP-002\n  STEP-002 -->|Payment Valid| STEP-003",
+            "mermaid_status_note": "Passed structural validation (structural_python)."
+          }
+        ],
+        "applications": [
+          {
+            "id": "APP-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Workspace Core Service",
+            "purpose": "Manages multi-tenant workspaces and logical data isolation.",
+            "owning_department": "Product Engineering",
+            "capability_ids": [
+              "CAP-001"
+            ],
+            "integration_ids": [
+              "INT-001"
+            ],
+            "architecture_style": "modular_monolith",
+            "vendor": "Internal",
+            "pricing_note": ""
+          },
+          {
+            "id": "APP-002",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Billing and Identity Service",
+            "purpose": "Handles subscription billing, SSO, and cost management.",
+            "owning_department": "Product Engineering",
+            "capability_ids": [
+              "CAP-002",
+              "CAP-003",
+              "CAP-004"
+            ],
+            "integration_ids": [
+              "INT-001"
+            ],
+            "architecture_style": "microservice",
+            "vendor": "Internal",
+            "pricing_note": ""
+          }
+        ],
+        "data_entities": [
+          {
+            "id": "ENT-001",
+            "needs_verification": false,
+            "source_ref": "PROC-001",
+            "name": "Workspace",
+            "attributes": [
+              "workspace_id",
+              "name",
+              "created_at",
+              "status"
+            ],
+            "owning_application_id": "APP-001",
+            "owning_application_ids": [
+              "APP-001"
+            ],
+            "sensitivity_level": "internal",
+            "is_sensitive": false
+          },
+          {
+            "id": "ENT-002",
+            "needs_verification": false,
+            "source_ref": "PROC-001",
+            "name": "Tenant Subscription",
+            "attributes": [
+              "subscription_id",
+              "workspace_id",
+              "plan_type",
+              "expires_at"
+            ],
+            "owning_application_id": "APP-002",
+            "owning_application_ids": [
+              "APP-002"
+            ],
+            "sensitivity_level": "confidential",
+            "is_sensitive": true
+          }
+        ],
+        "integrations": [
+          {
+            "id": "INT-001",
+            "needs_verification": false,
+            "source_ref": null,
+            "source_application_id": "APP-001",
+            "target_application_id": "APP-002",
+            "protocol": "REST",
+            "data_exchanged": "Tenant metadata"
+          }
+        ],
+        "infrastructure_components": [
+          {
+            "id": "IC-001",
+            "needs_verification": false,
+            "source_ref": "REQ-004",
+            "name": "API Gateway",
+            "component_type": "web_gateway",
+            "hosted_application_ids": [
+              "APP-001"
+            ],
+            "resilience_notes": "Deployed across multiple availability zones with automated failover and rate limiting.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "IC-002",
+            "needs_verification": false,
+            "source_ref": "REQ-004",
+            "name": "Workspace Compute Cluster",
+            "component_type": "compute_cluster",
+            "hosted_application_ids": [
+              "APP-001",
+              "APP-002"
+            ],
+            "resilience_notes": "Auto-scaling node groups managed via Kubernetes with horizontal pod autoscalers.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "IC-003",
+            "needs_verification": false,
+            "source_ref": "REQ-004",
+            "name": "Primary Database",
+            "component_type": "managed_database",
+            "hosted_application_ids": [
+              "APP-001"
+            ],
+            "resilience_notes": "Multi-AZ deployment with automated backups and read replicas for high availability.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          }
+        ],
+        "security_controls": [
+          {
+            "id": "CTRL-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "TLS 1.3 Transport Encryption",
+            "protects_asset_ids": [
+              "ENT-001",
+              "ENT-002"
+            ],
+            "requirement_ids": [
+              "REQ-001"
+            ],
+            "threat_addressed": "Man-in-the-middle attacks on sensitive data in transit",
+            "compliance_standard": "SOC2"
+          },
+          {
+            "id": "CTRL-002",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "AES-256 Encryption at Rest",
+            "protects_asset_ids": [
+              "ENT-002"
+            ],
+            "requirement_ids": [
+              "REQ-002"
+            ],
+            "threat_addressed": "Unauthorized physical or database access to confidential subscription data",
+            "compliance_standard": "SOC2"
+          },
+          {
+            "id": "CTRL-003",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Enterprise Single Sign-On (SSO)",
+            "protects_asset_ids": [],
+            "requirement_ids": [
+              "REQ-003"
+            ],
+            "threat_addressed": "Unauthorized access via compromised passwords",
+            "compliance_standard": "SOC2"
+          },
+          {
+            "id": "CTRL-004",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Comprehensive Audit Logging",
+            "protects_asset_ids": [],
+            "requirement_ids": [
+              "REQ-003"
+            ],
+            "threat_addressed": "Undetected unauthorized administrative or user actions",
+            "compliance_standard": "SOC2"
+          }
+        ],
+        "risks": [
+          {
+            "id": "RISK-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "description": "Tenant subscription data lacks dedicated isolation checks in the core service layer.",
+            "severity": "high",
+            "mitigation": "Implement strict tenant-based authorization middleware across all endpoints.",
+            "owner": "Engineering",
+            "assessment_label": "assessment, needs expert review"
+          }
+        ],
+        "assumptions": [
+          {
+            "id": "ASM-001",
+            "needs_verification": true,
+            "source_ref": null,
+            "text": "Tenant data isolation will use logical separation via tenant_id columns in PostgreSQL rather than database-per-tenant to stay within the $3.5k/mo budget.",
+            "rationale": "Database-per-tenant for 350+ customers scaling 5x would exceed the lean budget constraint.",
+            "confirmed_by_user": true,
+            "labeled_in_output": false,
+            "output_label": "[CONFIRMED]"
+          }
+        ],
+        "data_er_diagram": "erDiagram\n  ENT-001 {\n    string entity_name \"Workspace\"\n    string workspace_id PK\n    string name\n    string created_at\n    string status\n  }\n  ENT-002 {\n    string entity_name \"Tenant Subscription\"\n    string subscription_id PK\n    string workspace_id\n    string plan_type\n    string expires_at\n  }\n  ENT-001 ||--o{ ENT-002 : has_subscription",
+        "deployment_diagram": "flowchart TD\n  subgraph IC-001[\"API Gateway web_gateway\"]\n    APP-001[\"Workspace Core Service\"]\n  end\n  subgraph IC-002[\"Workspace Compute Cluster compute_cluster\"]\n    APP-002[\"Billing and Identity Service\"]\n  end\n  subgraph IC-003[\"Primary Database managed_database\"]\n    IC-003_NODE[\"Primary Database managed_database\"]\n  end\n  APP-001 -->|REST| APP-002",
+        "mermaid_diagrams": {},
+        "needs_verification_count": 9
+      }
+    },
+    {
+      "brief_id": "inc_04_education",
+      "industry": "education",
+      "profile_id": "vidya_edtech",
+      "pipeline_mode": "full",
+      "config": "full_pipeline",
+      "mode": "LIVE",
+      "review_score": 6.4,
+      "validator_issues_after": 1,
+      "requirement_coverage": 1.0,
+      "tokens": 16187,
+      "cost_usd": 0.03882,
+      "latency_s": 147.1558,
+      "architecture_model": {
+        "company_name": "Vidya Hybrid Academy",
+        "industry": "education",
+        "executive_summary": "",
+        "recommended_style": "event_driven",
+        "style_tradeoffs": [
+          "High throughput and scalability for peak loads",
+          "Increased operational complexity"
+        ],
+        "style_driving_requirement_ids": [
+          "REQ-01"
+        ],
+        "scalability_notes": "The architecture is designed to scale horizontally to support 10,000 simultaneous submissions through auto-scaling compute clusters and managed database read replicas.",
+        "ai_automation_opportunities": [],
+        "departments": [
+          {
+            "name": "Engineering",
+            "responsibilities": "Manage platform scalability, infrastructure, and reliability."
+          }
+        ],
+        "entity_relationships": [
+          {
+            "from_entity_id": "ENT-01",
+            "to_entity_id": "ENT-02",
+            "cardinality": "many_to_one",
+            "label": "submits answers for"
+          }
+        ],
+        "storage_choices": [
+          {
+            "entity_group": "Assessment Group",
+            "entity_ids": [
+              "ENT-01",
+              "ENT-02"
+            ],
+            "storage_type": "relational_sql",
+            "rationale": "Relational storage provides ACID compliance required for transactional grading and submission integrity."
+          }
+        ],
+        "requirements": [
+          {
+            "id": "REQ-01",
+            "needs_verification": true,
+            "source_ref": "academy_notes.txt",
+            "text": "The system must support peak loads of 10,000 simultaneous students submitting MCQ assessments on Sundays.",
+            "req_type": "non_functional",
+            "source": "assumed"
+          }
+        ],
+        "capabilities": [
+          {
+            "id": "CAP-01",
+            "needs_verification": false,
+            "source_ref": "REQ-01",
+            "name": "MCQ Assessment Scalability",
+            "owning_department": "Engineering",
+            "requirement_ids": [
+              "REQ-01"
+            ],
+            "manual": false
+          }
+        ],
+        "processes": [
+          {
+            "id": "PROC-01",
+            "needs_verification": true,
+            "source_ref": "REQ-01",
+            "name": "MCQ Assessment Submission Workflow",
+            "steps": [
+              "STEP-01: Student submits MCQ answers",
+              "STEP-02: System validates submission capacity",
+              "STEP-03: Record submission in database"
+            ],
+            "actors": [
+              "Assessment Platform",
+              "Student"
+            ],
+            "capability_ids": [
+              "CAP-01"
+            ],
+            "supporting_application_ids": [
+              "APP-01"
+            ],
+            "structured_steps": [
+              {
+                "step_id": "STEP-01",
+                "label": "Student submits MCQ answers",
+                "actor": "Student",
+                "step_type": "task"
+              },
+              {
+                "step_id": "STEP-02",
+                "label": "System validates submission capacity",
+                "actor": "Assessment Platform",
+                "step_type": "decision"
+              },
+              {
+                "step_id": "STEP-03",
+                "label": "Record submission in database",
+                "actor": "Assessment Platform",
+                "step_type": "task"
+              }
+            ],
+            "transitions": [
+              {
+                "from_step_id": "STEP-01",
+                "to_step_id": "STEP-02",
+                "condition_label": "Submit"
+              },
+              {
+                "from_step_id": "STEP-02",
+                "to_step_id": "STEP-03",
+                "condition_label": "Capacity OK"
+              }
+            ],
+            "bottleneck_hypotheses": [
+              {
+                "hypothesis_id": "HYP-01",
+                "step_ids": [
+                  "STEP-02",
+                  "STEP-03"
+                ],
+                "description": "Peak load of 10,000 simultaneous submissions on Sundays may cause database write contention.",
+                "status_label": "hypothesis, needs verification"
+              }
+            ],
+            "bottlenecks": [
+              "[STEP-02, STEP-03] (hypothesis, needs verification) Peak load of 10,000 simultaneous submissions on Sundays may cause database write contention."
+            ],
+            "raw_mermaid": "graph TD\nSTEP-01 --> STEP-02\nSTEP-02 --> STEP-03",
+            "mermaid_diagram": "graph TD\nSTEP-01 --> STEP-02\nSTEP-02 --> STEP-03",
+            "mermaid_status_note": "Passed structural validation (structural_python)."
+          }
+        ],
+        "applications": [
+          {
+            "id": "APP-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Assessment Engine",
+            "purpose": "Handles MCQ submissions and grading",
+            "owning_department": "Engineering",
+            "capability_ids": [
+              "CAP-01"
+            ],
+            "integration_ids": [
+              "INT-01"
+            ],
+            "architecture_style": "microservices",
+            "vendor": "Custom",
+            "pricing_note": ""
+          }
+        ],
+        "data_entities": [
+          {
+            "id": "ENT-01",
+            "needs_verification": false,
+            "source_ref": "PROC-01",
+            "name": "AssessmentSubmission",
+            "attributes": [
+              "submission_id",
+              "user_id",
+              "assessment_id",
+              "submitted_at",
+              "score"
+            ],
+            "owning_application_id": "APP-01",
+            "owning_application_ids": [
+              "APP-01"
+            ],
+            "sensitivity_level": "internal",
+            "is_sensitive": false
+          },
+          {
+            "id": "ENT-02",
+            "needs_verification": false,
+            "source_ref": "PROC-01",
+            "name": "MCQQuestion",
+            "attributes": [
+              "question_id",
+              "assessment_id",
+              "question_text",
+              "options",
+              "correct_option"
+            ],
+            "owning_application_id": "APP-01",
+            "owning_application_ids": [
+              "APP-01"
+            ],
+            "sensitivity_level": "internal",
+            "is_sensitive": false
+          }
+        ],
+        "integrations": [
+          {
+            "id": "INT-01",
+            "needs_verification": false,
+            "source_ref": null,
+            "source_application_id": "APP-01",
+            "target_application_id": "APP-01",
+            "protocol": "Event_Bus",
+            "data_exchanged": "Assessment Payload"
+          }
+        ],
+        "infrastructure_components": [
+          {
+            "id": "INFRA-01",
+            "needs_verification": false,
+            "source_ref": "REQ-01",
+            "name": "API Gateway",
+            "component_type": "web_gateway",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Deployed across multiple availability zones with auto-scaling to handle peak load.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-02",
+            "needs_verification": false,
+            "source_ref": "REQ-01",
+            "name": "Assessment Compute Cluster",
+            "component_type": "compute_cluster",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Horizontal pod autoscaling based on CPU and request queue depth.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-03",
+            "needs_verification": false,
+            "source_ref": "INT-01",
+            "name": "Event Bus",
+            "component_type": "message_broker",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Multi-broker cluster with replication enabled for high durability and throughput.",
+            "vendor": "Confluent",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-04",
+            "needs_verification": false,
+            "source_ref": "REQ-01",
+            "name": "Primary Database",
+            "component_type": "managed_database",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Multi-AZ deployment with automated failover and read replicas for scaling read operations.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-05",
+            "needs_verification": false,
+            "source_ref": "REQ-01",
+            "name": "Session Cache",
+            "component_type": "cache_tier",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Distributed in-memory cache configured with cluster mode and replica nodes.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          }
+        ],
+        "security_controls": [
+          {
+            "id": "SEC-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Data Protection and Encryption in Transit",
+            "protects_asset_ids": [
+              "ENT-01",
+              "ENT-02"
+            ],
+            "requirement_ids": [
+              "REQ-01"
+            ],
+            "threat_addressed": "Unauthorized interception of student assessment data",
+            "compliance_standard": "FERPA/GDPR"
+          },
+          {
+            "id": "SEC-02",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Role-Based Access Control",
+            "protects_asset_ids": [
+              "APP-01",
+              "ENT-01",
+              "ENT-02"
+            ],
+            "requirement_ids": [
+              "REQ-01"
+            ],
+            "threat_addressed": "Privilege escalation and unauthorized grade modification",
+            "compliance_standard": "ISO 27001"
+          }
+        ],
+        "risks": [
+          {
+            "id": "RSK-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "description": "Assessment submissions may be exposed if database access controls are misconfigured.",
+            "severity": "high",
+            "mitigation": "Implement strict least-privilege IAM policies and regular access reviews.",
+            "owner": "Security Team",
+            "assessment_label": "assessment, needs expert review"
+          },
+          {
+            "id": "RSK-02",
+            "needs_verification": true,
+            "source_ref": null,
+            "description": "Potential service degradation during peak examination periods.",
+            "severity": "medium",
+            "mitigation": "Enable autoscaling on the compute cluster and rate limiting at the API gateway.",
+            "owner": "Infrastructure Team",
+            "assessment_label": "assessment, needs expert review"
+          }
+        ],
+        "assumptions": [
+          {
+            "id": "ASM-01",
+            "needs_verification": true,
+            "source_ref": "academy_notes.txt",
+            "text": "Peak concurrent traffic of 10,000 users requires auto-scaling web and database tiers during Sunday mock tests.",
+            "rationale": "Derived from the brief mentioning 10,000 simultaneous students submitting MCQ assessments.",
+            "confirmed_by_user": true,
+            "labeled_in_output": false,
+            "output_label": "[CONFIRMED]"
+          }
+        ],
+        "data_er_diagram": "erDiagram\n  ENT-01 {\n    string entity_name \"AssessmentSubmission\"\n    string submission_id PK\n    string user_id\n    string assessment_id\n    string submitted_at\n    string score\n  }\n  ENT-02 {\n    string entity_name \"MCQQuestion\"\n    string question_id PK\n    string assessment_id\n    string question_text\n    string options\n    string correct_option\n  }\n  ENT-01 }o--|| ENT-02 : submits answers for",
+        "deployment_diagram": "flowchart TD\n  subgraph INFRA-01[\"API Gateway web_gateway\"]\n    APP-01[\"Assessment Engine\"]\n  end\n  subgraph INFRA-02[\"Assessment Compute Cluster compute_cluster\"]\n    INFRA-02_NODE[\"Assessment Compute Cluster compute_cluster\"]\n  end\n  subgraph INFRA-03[\"Event Bus message_broker\"]\n    INFRA-03_NODE[\"Event Bus message_broker\"]\n  end\n  subgraph INFRA-04[\"Primary Database managed_database\"]\n    INFRA-04_NODE[\"Primary Database managed_database\"]\n  end\n  subgraph INFRA-05[\"Session Cache cache_tier\"]\n    INFRA-05_NODE[\"Session Cache cache_tier\"]\n  end",
+        "mermaid_diagrams": {},
+        "needs_verification_count": 8
       }
     }
   ]
