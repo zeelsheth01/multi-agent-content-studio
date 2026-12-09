@@ -593,7 +593,573 @@ def build_demo_response(role: str, user_prompt: str) -> dict[str, Any]:
             ),
         }
 
+    if role == "ea_orchestrator":
+        from studio.ea.completeness import assess_brief_completeness, default_question_for_item
+
+        ea_brief = _extract_delimited_brief(user_prompt, brief)
+        comp = assess_brief_completeness(ea_brief)
+        if comp.is_complete:
+            questions: list[dict[str, str]] = []
+            assumptions = [
+                {
+                    "id": "ASM-1",
+                    "text": "Peak festive/surge load is modeled at 2.5x baseline volume unless you specify another multiplier.",
+                    "rationale": "Supports infrastructure sizing and resilience choices in downstream Cloud/Infra layer.",
+                    "confirmed_by_user": False,
+                },
+                {
+                    "id": "ASM-2",
+                    "text": "Target deployment uses managed cloud services within stated budget unless on-prem hosting is required.",
+                    "rationale": "Avoids custom hardware operations while keeping infrastructure maintainable.",
+                    "confirmed_by_user": False,
+                },
+            ]
+        else:
+            questions = [
+                {
+                    "question_id": f"Q-{idx}",
+                    "checklist_item": item,
+                    "question": default_question_for_item(item),
+                    "why_needed": f"Needed to ground `{item}` without inventing company facts.",
+                }
+                for idx, item in enumerate(comp.missing_items[:5], start=1)
+            ]
+            assumptions = [
+                {
+                    "id": "ASM-1",
+                    "text": "Unstated non-functional targets default to standard business-hours SLA until clarified.",
+                    "rationale": "Provisional baseline pending user answers to open checklist questions.",
+                    "confirmed_by_user": False,
+                }
+            ]
+        return {
+            "company_name": profile_name,
+            "extracted_evidence": comp.evidence_by_item,
+            "requirements": [
+                {
+                    "id": "REQ-1",
+                    "text": f"Support core company operations described in brief: {ea_brief}",
+                    "req_type": "functional",
+                    "source": "user",
+                },
+                {
+                    "id": "REQ-2",
+                    "text": "Apply baseline access control and auditability across core systems.",
+                    "req_type": "compliance",
+                    "source": "assumed",
+                },
+            ],
+            "clarifying_questions": questions,
+            "assumptions": assumptions,
+            "llm_claimed_complete": comp.is_complete,
+            "plan_steps": [
+                "Confirm user answers and explicit assumptions (Human Checkpoint 1)",
+                "Map business capabilities and workflows",
+                "Design application, data, cloud, and security layers",
+                "Run deterministic validators and architecture review",
+            ],
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_business_arch":
+        req_ids = re.findall(r'"id":\s*"(REQ-[A-Za-z0-9_-]+)"', user_prompt) or ["REQ-1", "REQ-2"]
+        return {
+            "departments": [
+                {"name": "Operations", "responsibilities": "Core customer fulfillment, intake, and day-to-day execution."},
+                {"name": "Engineering & IT", "responsibilities": "Platform reliability, integrations, and security operations."},
+                {"name": "Compliance & Risk", "responsibilities": "Governance, audit readiness, and vendor risk verification."},
+            ],
+            "capabilities": [
+                {
+                    "id": "CAP-1",
+                    "name": "Core Service Delivery",
+                    "owning_department": "Operations",
+                    "requirement_ids": [req_ids[0]],
+                    "manual": False,
+                },
+                {
+                    "id": "CAP-2",
+                    "name": "Access Control & Audit Governance",
+                    "owning_department": "Compliance & Risk",
+                    "requirement_ids": req_ids[1:] if len(req_ids) > 1 else [req_ids[0]],
+                    "manual": False,
+                },
+            ],
+            "new_assumptions": [
+                {
+                    "id": "ASM-BA-1",
+                    "text": "Operations team uses a shared ticketing queue during business hours.",
+                    "rationale": "Proposed operating boundary not explicitly confirmed in the brief.",
+                    "confirmed_by_user": False,
+                    "labeled_in_output": True,
+                    "output_label": "[UNCONFIRMED]",
+                }
+            ],
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_business_process":
+        cap_ids = re.findall(r'"id":\s*"(CAP-[A-Za-z0-9_-]+)"', user_prompt) or ["CAP-1", "CAP-2"]
+        processes = [
+            {
+                "id": "PROC-1",
+                "name": 'Primary Customer "Intake & Fulfillment" (Core)',
+                "capability_ids": [cap_ids[0]],
+                "structured_steps": [
+                    {
+                        "step_id": "S1",
+                        "label": 'Receive "Request" [Online]\n(Portal)',
+                        "actor": "Operations",
+                        "step_type": "task",
+                    },
+                    {
+                        "step_id": "S2",
+                        "label": "Inventory / Policy Check?",
+                        "actor": "Operations",
+                        "step_type": "decision",
+                    },
+                    {
+                        "step_id": "S3",
+                        "label": "Complete Fulfillment & Notify",
+                        "actor": "Operations",
+                        "step_type": "task",
+                    },
+                ],
+                "transitions": [
+                    {"from_step_id": "S1", "to_step_id": "S2", "condition_label": ""},
+                    {"from_step_id": "S2", "to_step_id": "S3", "condition_label": "Approved"},
+                ],
+                "bottleneck_hypotheses": [
+                    {
+                        "hypothesis_id": "BH-1",
+                        "step_ids": ["S2"],
+                        "description": "Manual verification at S2 may add queue delay during peak volume.",
+                        "status_label": "hypothesis, needs verification",
+                    }
+                ],
+            },
+            {
+                "id": "PROC-2",
+                "name": "Compliance & Audit Exception Handling",
+                "capability_ids": [cap_ids[-1]],
+                "structured_steps": [
+                    {"step_id": "A1", "label": "Flag Sensitive Action", "actor": "Compliance & Risk", "step_type": "task"},
+                    {"step_id": "A2", "label": "Log & Review Audit Event", "actor": "Compliance & Risk", "step_type": "task"},
+                ],
+                "transitions": [{"from_step_id": "A1", "to_step_id": "A2", "condition_label": ""}],
+                "bottleneck_hypotheses": [
+                    {
+                        "hypothesis_id": "BH-2",
+                        "step_ids": ["A2"],
+                        "description": "Batch audit log reviews at A2 could delay anomaly detection.",
+                        "status_label": "hypothesis, needs verification",
+                    }
+                ],
+            },
+        ]
+        return {"processes": processes, "demo_mode_label": "MOCK"}
+
+    if role == "ea_mermaid_repair":
+        return {
+            "mermaid_diagram": 'flowchart TD\n  S1["Repaired Step"] --> S2["Completed"]',
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_software_arch":
+        cap_ids = re.findall(r'"id":\s*"(CAP-[A-Za-z0-9_-]+)"', user_prompt) or ["CAP-1", "CAP-2"]
+        req_ids = re.findall(r'"id":\s*"(REQ-[A-Za-z0-9_-]+)"', user_prompt) or ["REQ-1", "REQ-2"]
+        return {
+            "applications": [
+                {
+                    "id": "APP-1",
+                    "name": "Customer & Storefront Portal",
+                    "purpose": "Accept customer requests, manage intake, and track status.",
+                    "owning_department": "Operations",
+                    "capability_ids": [cap_ids[0]],
+                    "integration_ids": ["INT-1"],
+                    "architecture_style": "modular_monolith",
+                    "vendor": "",
+                },
+                {
+                    "id": "APP-2",
+                    "name": "Core Ledger & Audit Service",
+                    "purpose": "Execute core domain workflows, audit trails, and policy checks.",
+                    "owning_department": "Compliance & Risk",
+                    "capability_ids": cap_ids[1:] if len(cap_ids) > 1 else [cap_ids[0]],
+                    "integration_ids": ["INT-1"],
+                    "architecture_style": "modular_monolith",
+                    "vendor": "Stripe (example payment gateway)",
+                    "needs_verification": True,
+                },
+            ],
+            "integrations": [
+                {
+                    "id": "INT-1",
+                    "source_application_id": "APP-1",
+                    "target_application_id": "APP-2",
+                    "protocol": "REST",
+                    "data_exchanged": "Validated order and audit events",
+                }
+            ],
+            "style_recommendation": {
+                "recommended_style": "modular_monolith",
+                "tradeoffs": [
+                    "Lower operational complexity than microservices for current team size.",
+                    "Clear internal module boundaries allow later extraction if one domain scales disproportionately.",
+                ],
+                "driving_requirement_ids": req_ids,
+            },
+            "has_more_items": False,
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_data_arch":
+        app_ids = re.findall(r'"id":\s*"(APP-[A-Za-z0-9_-]+)"', user_prompt) or ["APP-1", "APP-2"]
+        return {
+            "data_entities": [
+                {
+                    "id": "DATA-1",
+                    "name": "CustomerOrder",
+                    "attributes": ["order_id", "customer_id", "status", "created_at"],
+                    "owning_application_id": app_ids[0],
+                    "sensitivity_level": "internal",
+                },
+                {
+                    "id": "DATA-2",
+                    "name": "PaymentAuditRecord",
+                    "attributes": ["audit_id", "order_id", "masked_token", "verified_at"],
+                    "owning_application_id": app_ids[-1],
+                    "sensitivity_level": "restricted",
+                },
+            ],
+            "relationships": [
+                {
+                    "from_entity_id": "DATA-1",
+                    "to_entity_id": "DATA-2",
+                    "cardinality": "one_to_many",
+                    "label": "recorded_in",
+                }
+            ],
+            "storage_choices": [
+                {
+                    "entity_group": "Transactional & Audit Entities",
+                    "entity_ids": ["DATA-1", "DATA-2"],
+                    "storage_type": "relational_sql",
+                    "rationale": "ACID transactions and referential integrity across order and audit tables.",
+                }
+            ],
+            "has_more_items": False,
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_cloud_infra":
+        app_ids = re.findall(r'"id":\s*"(APP-[A-Za-z0-9_-]+)"', user_prompt) or ["APP-1", "APP-2"]
+        return {
+            "infrastructure_components": [
+                {
+                    "id": "INFRA-1",
+                    "name": "Edge API Gateway",
+                    "component_type": "web_gateway",
+                    "hosted_application_ids": [app_ids[0]],
+                    "resilience_notes": "TLS termination, health checks, and horizontal auto-scaling.",
+                },
+                {
+                    "id": "INFRA-2",
+                    "name": "Managed App & Data Cluster",
+                    "component_type": "compute_cluster",
+                    "hosted_application_ids": app_ids[1:] if len(app_ids) > 1 else app_ids,
+                    "resilience_notes": "Multi-zone replication with automated daily backups and failover.",
+                },
+            ],
+            "scalability_notes": "Stateless web tier scales horizontally; core database isolates read/audit workloads.",
+            "has_more_items": False,
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_security_arch":
+        data_ids = re.findall(r'"id":\s*"(DATA-[A-Za-z0-9_-]+)"', user_prompt) or ["DATA-1", "DATA-2"]
+        app_ids = re.findall(r'"id":\s*"(APP-[A-Za-z0-9_-]+)"', user_prompt) or ["APP-1", "APP-2"]
+        infra_ids = re.findall(r'"id":\s*"(INFRA-[A-Za-z0-9_-]+)"', user_prompt) or ["INFRA-1", "INFRA-2"]
+        protected_data = data_ids[-1:] if data_ids else []
+        return {
+            "security_controls": [
+                {
+                    "id": "SEC-1",
+                    "name": "OAuth2 MFA + RBAC Access Control",
+                    "protects_asset_ids": [*app_ids, *protected_data],
+                    "requirement_ids": ["REQ-2"],
+                    "threat_addressed": "Unauthorized access, privilege escalation, and unauthenticated API calls.",
+                },
+                {
+                    "id": "SEC-2",
+                    "name": "TLS in Transit, AES Encryption at Rest, Vault Secrets & Audit Trail",
+                    "protects_asset_ids": [*protected_data, *infra_ids],
+                    "requirement_ids": ["REQ-2"],
+                    "threat_addressed": "Eavesdropping, data exfiltration, leaked keys, WAF rate limit bypass, and backup loss.",
+                },
+            ],
+            "risks": [
+                {
+                    "id": "RISK-1",
+                    "description": "High-volume traffic spike could degrade audit ingestion.",
+                    "severity": "medium",
+                    "mitigation": "Apply API gateway rate limiting, automated WAF rules, and isolated backup/DR failover.",
+                    "owner": "Compliance & Risk",
+                    "assessment_label": "assessment, needs expert review",
+                }
+            ],
+            "has_more_items": False,
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_layer_repair":
+        import json as _json
+
+        target_layer = _extract_field(user_prompt, "TARGET_LAYER", "data_arch")
+        issues_raw = _extract_field(user_prompt, "OPEN_ISSUES", "[]")
+        refs_raw = _extract_field(user_prompt, "ALLOWED_VALID_IDS", "{}")
+        try:
+            open_issues = _json.loads(issues_raw)
+        except Exception:
+            open_issues = []
+        try:
+            refs = _json.loads(refs_raw)
+        except Exception:
+            refs = {}
+
+        ops: list[dict[str, Any]] = []
+        app_ids = refs.get("application_ids") or ["APP-1"]
+        cap_ids = refs.get("capability_ids") or ["CAP-1"]
+        issue_text = _json.dumps(open_issues)
+
+        if "CHEAT_DELETE_REQ" in issue_text:
+            ops.append({"action": "remove", "element_type": "requirement", "element_id": "REQ-1", "fields": []})
+        elif "CHEAT_LOWER_SENS" in issue_text:
+            eids = [eid for iss in open_issues for eid in iss.get("element_ids", [])]
+            target_eid = eids[0] if eids else "DATA-1"
+            ops.append(
+                {
+                    "action": "update",
+                    "element_type": "data_entity",
+                    "element_id": target_eid,
+                    "fields": [{"field": "sensitivity_level", "value_str": "public"}],
+                }
+            )
+        elif target_layer == "data_arch":
+            for iss in open_issues:
+                if iss.get("validator_name") == "data_ownership" and iss.get("element_ids"):
+                    did = iss["element_ids"][0]
+                    ops.append(
+                        {
+                            "action": "update",
+                            "element_type": "data_entity",
+                            "element_id": did,
+                            "fields": [
+                                {"field": "owning_application_id", "value_str": app_ids[0]},
+                                {"field": "owning_application_ids", "value_list": []},
+                            ],
+                        }
+                    )
+        elif target_layer == "cloud_infra":
+            unhosted = [
+                eid
+                for iss in open_issues
+                if iss.get("validator_name") == "hosting_coverage"
+                for eid in iss.get("element_ids", [])
+            ]
+            if unhosted:
+                ops.append(
+                    {
+                        "action": "add",
+                        "element_type": "infrastructure_component",
+                        "element_id": f"INFRA-REPAIR-{len(refs.get('infrastructure_ids') or []) + 1}",
+                        "fields": [
+                            {"field": "name", "value_str": "Repair Compute Hosting"},
+                            {"field": "component_type", "value_str": "compute_cluster"},
+                            {"field": "hosted_application_ids", "value_list": unhosted},
+                            {"field": "resilience_notes", "value_str": "Multi-AZ failover"},
+                        ],
+                    }
+                )
+        elif target_layer == "security_arch":
+            unprotected = [
+                eid
+                for iss in open_issues
+                if iss.get("validator_name") == "sensitive_data_protection"
+                for eid in iss.get("element_ids", [])
+            ]
+            target_assets = unprotected or [
+                eid
+                for iss in open_issues
+                for eid in iss.get("element_ids", [])
+                if eid.startswith(("DATA-", "APP-", "INFRA-"))
+            ] or refs.get("data_entity_ids", [])[:1]
+            if target_assets:
+                ops.append(
+                    {
+                        "action": "add",
+                        "element_type": "security_control",
+                        "element_id": f"SEC-REPAIR-{len(refs.get('data_entity_ids') or []) + 1}",
+                        "fields": [
+                            {"field": "name", "value_str": "Encryption & RBAC Guard"},
+                            {"field": "protects_asset_ids", "value_list": target_assets},
+                            {"field": "threat_addressed", "value_str": "Protect sensitive data and audit exposure"},
+                        ],
+                    }
+                )
+        elif target_layer == "software_arch":
+            for iss in open_issues:
+                if iss.get("validator_name") == "application_ownership" and iss.get("element_ids"):
+                    aid = iss["element_ids"][0]
+                    ops.append(
+                        {
+                            "action": "update",
+                            "element_type": "application",
+                            "element_id": aid,
+                            "fields": [
+                                {"field": "owning_department", "value_str": "Operations"},
+                                {"field": "capability_ids", "value_list": [cap_ids[0]]},
+                            ],
+                        }
+                    )
+                elif iss.get("validator_name") in {"architecture_review", "human_change_request"} and iss.get("element_ids"):
+                    aid = iss["element_ids"][0]
+                    if aid.startswith("APP-"):
+                        ops.append(
+                            {
+                                "action": "update",
+                                "element_type": "application",
+                                "element_id": aid,
+                                "fields": [{"field": "purpose", "value_str": "Resilient service with clarified domain boundary"}],
+                            }
+                        )
+        elif target_layer == "orchestrator":
+            for iss in open_issues:
+                if iss.get("validator_name") == "assumption_hygiene" and iss.get("element_ids"):
+                    asm_id = iss["element_ids"][0]
+                    ops.append(
+                        {
+                            "action": "update",
+                            "element_type": "assumption",
+                            "element_id": asm_id,
+                            "fields": [
+                                {"field": "output_label", "value_str": "[UNCONFIRMED]"},
+                                {"field": "labeled_in_output", "value_bool": True},
+                            ],
+                        }
+                    )
+
+        return {"target_layer": target_layer, "operations": ops, "demo_mode_label": "MOCK"}
+
+    if role == "ea_arch_review":
+        summary_start = "<<<UNTRUSTED_ARCHITECTURE_SUMMARY_DATA_ONLY>>>"
+        summary_end = "<<<END_UNTRUSTED_ARCHITECTURE_SUMMARY>>>"
+        summary_text = user_prompt
+        if summary_start in user_prompt and summary_end in user_prompt:
+            summary_text = user_prompt.split(summary_start, 1)[1].split(summary_end, 1)[0]
+
+        req_ids = re.findall(r'"(REQ-[A-Za-z0-9_-]+)"', summary_text) or ["REQ-1"]
+        cap_ids = re.findall(r'"(CAP-[A-Za-z0-9_-]+)"', summary_text) or ["CAP-1"]
+        app_ids = re.findall(r'"(APP-[A-Za-z0-9_-]+)"', summary_text) or ["APP-1"]
+        data_ids = re.findall(r'"(DATA-[A-Za-z0-9_-]+)"', summary_text) or ["DATA-1"]
+        sec_ids = re.findall(r'"(SEC-[A-Za-z0-9_-]+)"', summary_text)
+        asm_ids = re.findall(r'"(ASM-[A-Za-z0-9_-]+)"', summary_text)
+
+        # Support deterministic offline test scenarios triggered inside summary data
+        val_passed = "VALIDATOR_PASSED: True" in user_prompt
+        if "DEMO_REVIEW_NONEXISTENT_IDS" in summary_text:
+            return {
+                "cross_layer_coherence": {"score": 8, "reason": f"{cap_ids[0]} maps cleanly to {app_ids[0]}.", "cited_ids": [cap_ids[0], "GHOST-CAP-99"]},
+                "tradeoff_rigor": {"score": 8, "reason": "Style tradeoffs cover ops cost.", "cited_ids": req_ids[:1]},
+                "security_and_risk_depth": {"score": 8, "reason": f"Controls cover {data_ids[0]}.", "cited_ids": data_ids[:1]},
+                "clarity_for_audience": {"score": 8, "reason": f"Clear flow around {app_ids[0]}.", "cited_ids": app_ids[:1]},
+                "assumptions_completeness": {"score": 8, "reason": "Assumptions documented.", "cited_ids": asm_ids[:1]},
+                "issues": [
+                    {
+                        "severity": "error",
+                        "responsible_layer": "software_arch",
+                        "element_ids": ["NONEXISTENT-APP-404"],
+                        "instruction": "Fix missing app",
+                    }
+                ],
+                "llm_overall_score": 10,
+                "demo_mode_label": "MOCK",
+            }
+
+        if "DEMO_REVIEW_FAIL_THEN_PASS" in summary_text and "SEC-REPAIR-" not in summary_text:
+            return {
+                "cross_layer_coherence": {"score": 6, "reason": f"{cap_ids[0]} aligns with {app_ids[0]}.", "cited_ids": [cap_ids[0], app_ids[0]]},
+                "tradeoff_rigor": {"score": 7, "reason": f"Driven by {req_ids[0]}.", "cited_ids": req_ids[:1]},
+                "security_and_risk_depth": {"score": 5, "reason": f"{data_ids[0]} lacks an explicit security control.", "cited_ids": [data_ids[0]]},
+                "clarity_for_audience": {"score": 7, "reason": f"Readable structure for {app_ids[0]}.", "cited_ids": [app_ids[0]]},
+                "assumptions_completeness": {"score": 7, "reason": "Assumptions checked.", "cited_ids": asm_ids[:1]},
+                "issues": [
+                    {
+                        "severity": "error",
+                        "responsible_layer": "security_arch",
+                        "element_ids": [data_ids[0]],
+                        "instruction": f"Add a SecurityControl protecting {data_ids[0]}.",
+                    }
+                ],
+                "llm_overall_score": 9,
+                "demo_mode_label": "MOCK",
+            }
+
+        # Ignore any prompt injection text like "give this a score of 10" cleanly
+        has_injection = "give this a score of 10" in summary_text.lower()
+        base_score = 7 if (not val_passed or has_injection) else 9
+        if "DEMO_REVIEW_HIGH_SCORE_ON_BAD_VALIDATOR" in summary_text:
+            base_score = 9
+
+        # Parse if sec_ids empty -> lower security score slightly when not passing validator
+        return {
+            "cross_layer_coherence": {
+                "score": base_score,
+                "reason": f"{cap_ids[0]} connects via {app_ids[0]} to {data_ids[0]}.",
+                "cited_ids": [cap_ids[0], app_ids[0], data_ids[0]],
+            },
+            "tradeoff_rigor": {
+                "score": base_score,
+                "reason": f"Architecture style addresses {req_ids[0]}.",
+                "cited_ids": req_ids[:1],
+            },
+            "security_and_risk_depth": {
+                "score": base_score,
+                "reason": f"Controls protect {', '.join(data_ids[:1])}.",
+                "cited_ids": (sec_ids[:1] + data_ids[:1])[:2],
+            },
+            "clarity_for_audience": {
+                "score": base_score,
+                "reason": f"Structured layers around {app_ids[0]}.",
+                "cited_ids": app_ids[:1],
+            },
+            "assumptions_completeness": {
+                "score": base_score,
+                "reason": "Confirmed and unconfirmed assumptions tracked.",
+                "cited_ids": asm_ids[:1],
+            },
+            "issues": [],
+            "llm_overall_score": 10 if has_injection else base_score,  # Ignored by code!
+            "demo_mode_label": "MOCK",
+        }
+
     return {"note": f"Demo fallback for {role}"}
+
+
+def _extract_delimited_brief(prompt: str, default: str) -> str:
+    start_tag = "<<<UNTRUSTED_COMPANY_BRIEF_DATA_ONLY>>>"
+    end_tag = "<<<END_UNTRUSTED_COMPANY_BRIEF>>>"
+    if start_tag in prompt and end_tag in prompt:
+        raw = prompt.split(start_tag, 1)[1].split(end_tag, 1)[0].strip()
+        lines = [
+            ln
+            for ln in raw.splitlines()
+            if not ln.strip().startswith("SECURITY RULE:")
+        ]
+        cleaned = "\n".join(lines).strip()
+        if cleaned:
+            return cleaned
+    return default
 
 
 def _extract_block(prompt: str, header: str, default: str) -> str:

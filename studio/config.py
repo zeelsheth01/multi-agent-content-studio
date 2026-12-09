@@ -75,12 +75,49 @@ class StudioSettings:
     llm_retry_base_delay: float = field(default_factory=lambda: float(os.getenv("LLM_RETRY_BASE_DELAY", "1.0")))
     call_pace_seconds: float = field(default_factory=lambda: float(os.getenv("CALL_PACE_SECONDS", "0.0")))
     max_output_tokens: int = field(default_factory=lambda: int(os.getenv("MAX_OUTPUT_TOKENS", "2048")))
+    orchestrator_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("ORCHESTRATOR_MAX_OUTPUT_TOKENS", "1024"))
+    )
+    business_arch_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("BUSINESS_ARCH_MAX_OUTPUT_TOKENS", "1280"))
+    )
+    business_process_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("BUSINESS_PROCESS_MAX_OUTPUT_TOKENS", "1024"))
+    )
+    software_arch_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("SOFTWARE_ARCH_MAX_OUTPUT_TOKENS", "1400"))
+    )
+    data_arch_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("DATA_ARCH_MAX_OUTPUT_TOKENS", "1280"))
+    )
+    cloud_infra_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("CLOUD_INFRA_MAX_OUTPUT_TOKENS", "1024"))
+    )
+    security_arch_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("SECURITY_ARCH_MAX_OUTPUT_TOKENS", "1280"))
+    )
+    arch_review_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("ARCH_REVIEW_MAX_OUTPUT_TOKENS", "1024"))
+    )
+    layer_max_items: int = field(default_factory=lambda: int(os.getenv("LAYER_MAX_ITEMS", "8")))
+    pipeline_mode: str = field(default_factory=lambda: os.getenv("PIPELINE_MODE", "full").strip().lower())
+    max_processes: int = field(default_factory=lambda: int(os.getenv("MAX_PROCESSES", "5")))
     thinking_level: str = field(default_factory=lambda: os.getenv("THINKING_LEVEL", "LOW").strip().upper())
     tavily_api_key: str = field(default_factory=lambda: os.getenv("TAVILY_API_KEY", "").strip())
     max_revision_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVISION_ROUNDS", "3")))
+    max_review_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVIEW_ROUNDS", "1")))
+    max_reviewer_calls_per_run: int = field(
+        default_factory=lambda: int(os.getenv("MAX_REVIEWER_CALLS_PER_RUN", "3"))
+    )
+    max_validation_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_VALIDATION_ROUNDS", "2")))
     review_pass_threshold: int = field(default_factory=lambda: int(os.getenv("REVIEW_PASS_THRESHOLD", "8")))
+    review_threshold: int = field(
+        default_factory=lambda: int(os.getenv("REVIEW_THRESHOLD", os.getenv("REVIEW_PASS_THRESHOLD", "8")))
+    )
     min_traceable_fact_ratio: float = field(default_factory=lambda: float(os.getenv("MIN_TRACEABLE_FACT_RATIO", "0.80")))
+    min_requirement_coverage: float = field(default_factory=lambda: float(os.getenv("MIN_REQUIREMENT_COVERAGE", "1.0")))
     token_budget: int = field(default_factory=lambda: int(os.getenv("DEFAULT_TOKEN_BUDGET", "120000")))
+    max_cost_usd: float = field(default_factory=lambda: float(os.getenv("MAX_COST_USD", "0.60")))
     model_costs_per_1m_tokens: dict[str, float] = field(
         default_factory=lambda: dict(DEFAULT_MODEL_COSTS_PER_1M_TOKENS)
     )

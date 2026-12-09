@@ -1,0 +1,72 @@
+{
+  "version": "1.0.0",
+  "notice": "project baseline, not a compliance standard",
+  "generic_controls": [
+    {
+      "control_key": "authn_mfa",
+      "title": "Authentication & MFA",
+      "keywords": ["auth", "authentication", "mfa", "sso", "oauth", "oidc", "identity", "login"]
+    },
+    {
+      "control_key": "authz_rbac",
+      "title": "Authorization & Least Privilege (RBAC)",
+      "keywords": ["rbac", "authorization", "access control", "least privilege", "permission", "acl"]
+    },
+    {
+      "control_key": "encryption_transit",
+      "title": "Encryption in Transit (TLS)",
+      "keywords": ["tls", "https", "in transit", "transport encryption", "mtls"]
+    },
+    {
+      "control_key": "encryption_rest",
+      "title": "Encryption at Rest & Key Management",
+      "keywords": ["at rest", "aes", "kms", "encryption", "key management"]
+    },
+    {
+      "control_key": "audit_logging",
+      "title": "Security Audit Logging & Monitoring",
+      "keywords": ["audit", "logging", "siem", "monitoring", "alerting", "trail"]
+    },
+    {
+      "control_key": "secrets_management",
+      "title": "Secrets & Credential Management",
+      "keywords": ["secret", "vault", "credential", "token rotation", "api key"]
+    },
+    {
+      "control_key": "input_validation",
+      "title": "API Gateway, Rate Limiting & Input Validation",
+      "keywords": ["waf", "rate limit", "input validation", "sanitization", "ddos"]
+    },
+    {
+      "control_key": "backup_dr",
+      "title": "Backup, Recovery & Resilience",
+      "keywords": ["backup", "disaster recovery", "rpo", "rto", "snapshot", "failover"]
+    }
+  ],
+  "industry_addons": {
+    "payments": [
+      {
+        "control_key": "card_tokenization",
+        "title": "Payment Card Tokenization & Scope Isolation",
+        "keywords": ["tokenization", "cardholder", "pci", "vault", "pan"]
+      },
+      {
+        "control_key": "payment_audit_segregation",
+        "title": "Payment Network Segmentation & Tamper-Evident Logs",
+        "keywords": ["segmentation", "pci", "payment", "tamper", "fraud"]
+      }
+    ],
+    "healthcare": [
+      {
+        "control_key": "phi_access_consent",
+        "title": "PHI Access Governance & Patient Consent Audit",
+        "keywords": ["phi", "consent", "hipaa", "patient", "clinical"]
+      },
+      {
+        "control_key": "phi_anonymization",
+        "title": "PHI Encryption, Masking & Retention Controls",
+        "keywords": ["phi", "anonymiz", "de-identif", "retention", "masking"]
+      }
+    ]
+  }
+}

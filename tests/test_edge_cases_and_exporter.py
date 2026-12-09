@@ -10,7 +10,8 @@ from types import SimpleNamespace
 import pytest
 
 from studio.agents import extensions as ext_mod
-from studio.config import PROFILES_DIR, StudioSettings
+import studio.config as studio_config
+from studio.config import StudioSettings
 from studio.graph.workflow import should_revise
 from studio.llm.client import GeminiProvider
 from studio.rag.store import ProfileRAGStore
@@ -80,7 +81,7 @@ def test_rag_retrieval_ranks_relevant_document_above_distractor() -> None:
         assert hits[0]["source"] == "battery_guide.txt"
         assert hits[0]["score"] > hits[1]["score"]
     finally:
-        shutil.rmtree(PROFILES_DIR / test_pid, ignore_errors=True)
+        shutil.rmtree(studio_config.PROFILES_DIR / test_pid, ignore_errors=True)
 
 
 def test_brand_deal_enforces_ad_disclosure_compliance_flag(monkeypatch: pytest.MonkeyPatch) -> None:

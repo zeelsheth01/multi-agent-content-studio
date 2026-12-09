@@ -354,10 +354,11 @@ class RunMetric(BaseModel):
 
     run_id: str
     timestamp: str = Field(default_factory=utc_now_iso)
-    pack_id: PackId
+    pack_id: str
     profile_id: str
     brief: str
-    mode: Literal["gemini", "demo"]
+    mode: Literal["gemini", "demo", "MOCK"]
+    is_mock: bool = False
     revision_rounds: int
     initial_score: int
     final_score: int
@@ -380,6 +381,7 @@ class AuditEntry(BaseModel):
     actor: str
     action: str
     details: str
+    mode: str = "MOCK"
 
 
 # ---------------------------------------------------------------------------

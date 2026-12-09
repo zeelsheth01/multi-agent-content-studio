@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, enterprise-architecture]
   pull_request:
-    branches: [main]
+    branches: [main, enterprise-architecture]
 
 jobs:
   lint-and-test:

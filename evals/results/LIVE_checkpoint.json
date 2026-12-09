@@ -1,272 +1,454 @@
 {
+  "daily_date_utc": "2026-12-09",
+  "daily_counts": {
+    "flash_lite": 7,
+    "hydrogen": 0
+  },
   "rows": [
     {
-      "brief_id": "cr_01_en",
-      "pack_id": "creator",
-      "profile_id": "aarav_ahmedabad",
-      "language": "English",
+      "brief_id": "hc_01_complete",
+      "industry": "healthcare",
+      "profile_id": "carefirst_clinics",
+      "complete_brief": true,
       "config": "single_pass",
       "mode": "LIVE",
-      "writer_model": "gemini-3.5-flash-lite",
+      "generator_model": "gemini-3.5-flash-lite",
       "reviewer_model": "gemini-4-hydrogen",
       "embed_model": "gemini-embedding-001",
       "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
+      "run_date_utc": "2026-12-09",
+      "pipeline_mode": "full",
       "max_output_tokens": 2048,
       "thinking_level": "LOW",
-      "reviewer_score": 6,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "false",
+      "requirement_coverage": 1.0,
+      "validator_issues_before": 0,
+      "validator_issues_after": 0,
+      "repair_rounds": 0,
+      "issues_fixed": 0,
+      "diagram_structural_validity_rate": 1.0,
+      "security_checklist_coverage": 0.4,
+      "needs_verification_count": 9,
+      "needs_verification_rate": 0.4286,
+      "questions_asked_count": 0,
+      "scripted_answers_applied": 0,
+      "clarifying_question_precision": 1.0,
+      "clarifying_question_recall": 1.0,
+      "completeness_decision_correct": false,
+      "review_score": 0.0,
+      "review_score_label": "not_run",
+      "review_rounds_used": 0,
+      "reviewer_calls": 0,
+      "flash_lite_calls": 7,
+      "hydrogen_calls": 0,
+      "search_enabled": false,
       "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 7182,
-      "cost_usd": 0.014706,
-      "latency_s": 143.5472
-    },
-    {
-      "brief_id": "sb_03_guj",
-      "pack_id": "small_business",
-      "profile_id": "surat_silk_house",
-      "language": "Gujarati",
-      "config": "single_pass",
-      "mode": "LIVE",
-      "writer_model": "gemini-3.5-flash-lite",
-      "reviewer_model": "gemini-4-hydrogen",
-      "embed_model": "gemini-embedding-001",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "false",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 8405,
-      "cost_usd": 0.016189,
-      "latency_s": 114.7005
-    },
-    {
-      "brief_id": "ed_02_hinglish",
-      "pack_id": "education",
-      "profile_id": "vidya_coaching",
-      "language": "Hinglish",
-      "config": "single_pass",
-      "mode": "LIVE",
-      "writer_model": "gemini-3.5-flash-lite",
-      "reviewer_model": "gemini-4-hydrogen",
-      "embed_model": "gemini-embedding-001",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 8,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "false",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 6676,
-      "cost_usd": 0.01528,
-      "latency_s": 73.692
-    },
-    {
-      "brief_id": "cr_01_en",
-      "pack_id": "creator",
-      "profile_id": "aarav_ahmedabad",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "LIVE",
-      "writer_model": "gemini-3.5-flash-lite",
-      "reviewer_model": "gemini-4-hydrogen",
-      "embed_model": "gemini-embedding-001",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 6,
-      "voice_match_score": 8,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "false",
-      "grounding_dropped": false,
-      "revisions_used": 3,
-      "tokens": 18852,
-      "cost_usd": 0.042843,
-      "latency_s": 313.605
+      "schema_truncation_errors": "[]",
+      "tokens": 5651,
+      "cost_usd": 0.007995,
+      "latency_s": 63.7075
     }
   ],
   "blind_artifacts": [
     {
-      "brief_id": "cr_01_en",
-      "pack_id": "creator",
-      "profile_id": "aarav_ahmedabad",
-      "language": "English",
+      "brief_id": "hc_01_complete",
+      "industry": "healthcare",
+      "profile_id": "carefirst_clinics",
+      "pipeline_mode": "full",
       "config": "single_pass",
       "mode": "LIVE",
-      "writer_model": "gemini-3.5-flash-lite",
-      "reviewer_model": "gemini-4-hydrogen",
-      "embed_model": "gemini-embedding-001",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 6,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "false",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 7182,
-      "cost_usd": 0.014706,
-      "latency_s": 143.5472,
-      "edited_title": "Best 5G Phones Under Rs 20,000: Battery & OIS Tested (No Marketing Nonsense)",
-      "edited_body": "Kem cho fam! Seedhi baat, real-world battery test, no paid hype, paisa vasool. Let's be honest, brands love throwing numbers like 108MP around, but how many times have your photos come out looking like abstract art because of shaky hands? Under Rs 20,000, we are finally getting sensible features like OIS and massive 5000mAh batteries, but marketing teams still try to trick you. In this video, we put these budget 5G contenders through the ultimate Ahmedabad heat test, social media doom-scrolling, and shaky street vlogging to see what actually survives. No fluff, just pure honest tech talk.",
-      "edited_caption": "Best 5G phones under 20k tested for battery and OIS! Seedhi baat, no hype. Watch now! #best5gphoneunder20000 #budgetphoneOIScameraIndia #bestbatteryphoneunder20000 #AaravTechreview",
-      "edited_cta": "Drop a comment with your current phone and hit subscribe if you hate marketing gimmicks as much as we do!",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Budget 5G smartphones under Rs 20,000 are increasingly offering OIS (Optical Image Stabilization) and large 5000mAh batteries.",
-          "source_title": "Indian Budget Smartphone Market Trends",
-          "source_url": "https://example.com/budget-5g-trends",
-          "category": "fact"
-        },
-        {
-          "fact_id": "F2",
-          "claim": "Real-world battery drain under 5G and high ambient temperatures significantly impacts device longevity compared to synthetic lab tests.",
-          "source_title": "Real-World Battery Testing Analysis",
-          "source_url": "https://example.com/battery-testing-ahmedabad",
-          "category": "fact"
-        }
-      ]
-    },
-    {
-      "brief_id": "sb_03_guj",
-      "pack_id": "small_business",
-      "profile_id": "surat_silk_house",
-      "language": "Gujarati",
-      "config": "single_pass",
-      "mode": "LIVE",
-      "writer_model": "gemini-3.5-flash-lite",
-      "reviewer_model": "gemini-4-hydrogen",
-      "embed_model": "gemini-embedding-001",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "false",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 8405,
-      "cost_usd": 0.016189,
-      "latency_s": 114.7005,
-      "edited_title": "\u0aa8\u0ab5\u0ab0\u0abe\u0aa4\u0acd\u0ab0\u0ac0 \u0a85\u0aa8\u0ac7 \u0a89\u0aa4\u0acd\u0aa4\u0ab0\u0abe\u0aaf\u0aa3 \u0ab8\u0acd\u0aaa\u0ac7\u0ab6\u0abf\u0aaf\u0ab2: \u0ab8\u0ac1\u0ab0\u0aa4\u0aa8\u0ac0 \u0ab0\u0a82\u0a97\u0acb\u0ab3\u0ac0 \u0a9f\u0ac7\u0a95\u0acd\u0ab8\u0a9f\u0abe\u0a87\u0ab2 \u0ab9\u0abe\u0a89\u0ab8\u0aa8\u0ac0 \u0a96\u0abe\u0ab8 \u0aac\u0abe\u0a82\u0aa7\u0aa3\u0ac0 \u0a85\u0aa8\u0ac7 \u0ab8\u0abf\u0ab2\u0acd\u0a95 \u0ab8\u0abe\u0aa1\u0ac0 \u0a93\u0aab\u0ab0",
-      "edited_body": "\u0a9c\u0aaf \u0ab6\u0acd\u0ab0\u0ac0 \u0a95\u0ac3\u0ab7\u0acd\u0aa3 \u0aaa\u0ab0\u0abf\u0ab5\u0abe\u0ab0\u0a9c\u0aa8\u0acb! \u0aa8\u0ab5\u0ab0\u0abe\u0aa4\u0acd\u0ab0\u0ac0 \u0a85\u0aa8\u0ac7 \u0a89\u0aa4\u0acd\u0aa4\u0ab0\u0abe\u0aaf\u0aa3\u0aa8\u0abe \u0aaa\u0abe\u0ab5\u0aa8 \u0a85\u0ab5\u0ab8\u0ab0 \u0aaa\u0ab0 \u0ab0\u0a82\u0a97\u0acb\u0ab3\u0ac0 \u0a9f\u0ac7\u0a95\u0acd\u0ab8\u0a9f\u0abe\u0a87\u0ab2 \u0ab9\u0abe\u0a89\u0ab8, \u0ab8\u0ac1\u0ab0\u0aa4 \u0a86\u0aaa\u0aa8\u0ac1\u0a82 \u0ab9\u0abe\u0ab0\u0acd\u0aa6\u0abf\u0a95 \u0ab8\u0acd\u0ab5\u0abe\u0a97\u0aa4 \u0a95\u0ab0\u0ac7 \u0a9b\u0ac7. \u0a86 \u0aa4\u0ab9\u0ac7\u0ab5\u0abe\u0ab0\u0acb\u0aae\u0abe\u0a82 \u0a86\u0aaa\u0aa8\u0ac0 \u0ab8\u0ac1\u0a82\u0aa6\u0ab0\u0aa4\u0abe \u0ab5\u0aa7\u0abe\u0ab0\u0ab5\u0abe \u0aae\u0abe\u0a9f\u0ac7 \u0a85\u0aae\u0ac7 \u0ab2\u0a88\u0aa8\u0ac7 \u0a86\u0ab5\u0acd\u0aaf\u0abe \u0a9b\u0ac0\u0a8f \u0a96\u0abe\u0ab8 \u0a95\u0ab2\u0ac7\u0a95\u0acd\u0ab6\u0aa8. \u0aa8\u0ab5\u0ab0\u0abe\u0aa4\u0acd\u0ab0\u0ac0 \u0aae\u0abe\u0a9f\u0ac7 \u0a85\u0aae\u0abe\u0ab0\u0abe \u0a86\u0a95\u0ab0\u0acd\u0ab7\u0a95 \u0aac\u0abe\u0a82\u0aa7\u0aa3\u0ac0 \u0aa6\u0ac1\u0aaa\u0a9f\u0acd\u0a9f\u0abe \u0aae\u0abe\u0aa4\u0acd\u0ab0 \u0ab0\u0ac2. 899 \u0aa5\u0ac0 \u0ab6\u0ab0\u0ac2 \u0aa5\u0abe\u0aaf \u0a9b\u0ac7, \u0a9c\u0ac7 \u0aa4\u0aae\u0abe\u0ab0\u0abe \u0a97\u0ab0\u0aac\u0abe \u0ab2\u0ac1\u0a95\u0aae\u0abe\u0a82 \u0a9a\u0abe\u0ab0 \u0a9a\u0abe\u0a82\u0aa6 \u0ab2\u0a97\u0abe\u0ab5\u0ac0 \u0aa6\u0ac7\u0ab6\u0ac7. \u0aa4\u0ac7\u0aae\u0a9c \u0a89\u0aa4\u0acd\u0aa4\u0ab0\u0abe\u0aaf\u0aa3 \u0a85\u0aa8\u0ac7 \u0ab2\u0a97\u0acd\u0aa8\u0ab8\u0ab0\u0abe\u0aa8\u0ac0 \u0a96\u0ab0\u0ac0\u0aa6\u0ac0 \u0aae\u0abe\u0a9f\u0ac7 \u0a85\u0aae\u0abe\u0ab0\u0ac0 \u0aaa\u0a9f\u0acb\u0ab3\u0abe-\u0ab6\u0ac8\u0ab2\u0ac0\u0aa8\u0ac0 \u0ab8\u0abf\u0ab2\u0acd\u0a95 \u0ab8\u0abe\u0aa1\u0ac0\u0a93 \u0ab0\u0ac2. 3,499 \u0aa5\u0ac0 \u0ab0\u0ac2. 9,500 \u0aa8\u0ac0 \u0ab0\u0ac7\u0aa8\u0acd\u0a9c\u0aae\u0abe\u0a82 \u0a89\u0aaa\u0ab2\u0aac\u0acd\u0aa7 \u0a9b\u0ac7. \u0ab5\u0ab9\u0ac7\u0ab2\u0ac0 \u0a96\u0ab0\u0ac0\u0aa6\u0ac0 \u0aaa\u0ab0 \u0aae\u0ac7\u0ab3\u0ab5\u0acb \u0ae7\u0aeb% \u0a85\u0ab0\u0acd\u0ab2\u0ac0 \u0aab\u0ac7\u0ab8\u0acd\u0a9f\u0abf\u0ab5 \u0a95\u0acb\u0aae\u0acd\u0aac\u0acb \u0aa1\u0abf\u0ab8\u0acd\u0a95\u0abe\u0a89\u0aa8\u0acd\u0a9f! \u0a85\u0aae\u0abe\u0ab0\u0ac0 \u0aa6\u0ac1\u0a95\u0abe\u0aa8 \u0ab0\u0abf\u0a82\u0a97 \u0ab0\u0acb\u0aa1 \u0a9f\u0ac7\u0a95\u0acd\u0ab8\u0a9f\u0abe\u0a87\u0ab2 \u0aae\u0abe\u0ab0\u0acd\u0a95\u0ac7\u0a9f, \u0ab8\u0ac1\u0ab0\u0aa4 \u0a96\u0abe\u0aa4\u0ac7 \u0ab8\u0ab5\u0abe\u0ab0\u0ac7 \u0ae7\u0ae6:\u0ae9\u0ae6 \u0aa5\u0ac0 \u0ab0\u0abe\u0aa4\u0acd\u0ab0\u0ac7 \u0aee:\u0ae9\u0ae6 \u0ab8\u0ac1\u0aa7\u0ac0 \u0a96\u0ac1\u0ab2\u0acd\u0ab2\u0ac0 \u0ab0\u0ab9\u0ac7 \u0a9b\u0ac7.",
-      "edited_caption": "\u0aa8\u0ab5\u0ab0\u0abe\u0aa4\u0acd\u0ab0\u0ac0 \u0a85\u0aa8\u0ac7 \u0a89\u0aa4\u0acd\u0aa4\u0ab0\u0abe\u0aaf\u0aa3 \u0aae\u0abe\u0a9f\u0ac7 \u0ab8\u0ac1\u0ab0\u0aa4\u0aa8\u0ac0 \u0ab6\u0abe\u0aa8\u0aa6\u0abe\u0ab0 \u0aac\u0abe\u0a82\u0aa7\u0aa3\u0ac0 \u0a85\u0aa8\u0ac7 \u0ab8\u0abf\u0ab2\u0acd\u0a95 \u0ab8\u0abe\u0aa1\u0ac0\u0a93! \u0a86\u0a9c\u0ac7 \u0a9c \u0ab5\u0acb\u0a9f\u0acd\u0ab8\u0a8f\u0aaa \u0aaa\u0ab0 \u0a93\u0ab0\u0acd\u0aa1\u0ab0 \u0a95\u0ab0\u0acb.",
-      "edited_cta": "\u0ab9\u0aae\u0aa3\u0abe\u0a82 \u0a9c \u0ab5\u0acb\u0a9f\u0acd\u0ab8\u0a8f\u0aaa \u0aaa\u0ab0 'FESTIVE' \u0aae\u0ac7\u0ab8\u0ac7\u0a9c \u0a95\u0ab0\u0acb \u0a85\u0aa8\u0ac7 \u0ab2\u0abe\u0a88\u0ab5 \u0ab5\u0abf\u0aa1\u0ac0\u0aaf\u0acb \u0ab6\u0acb\u0aaa\u0abf\u0a82\u0a97\u0aa8\u0acb \u0ab2\u0abe\u0aad \u0ab2\u0acb \u0a85\u0aa5\u0ab5\u0abe \u0ab0\u0abf\u0a82\u0a97 \u0ab0\u0acb\u0aa1 \u0a9f\u0ac7\u0a95\u0acd\u0ab8\u0a9f\u0abe\u0a87\u0ab2 \u0aae\u0abe\u0ab0\u0acd\u0a95\u0ac7\u0a9f, \u0ab8\u0ac1\u0ab0\u0aa4 \u0aae\u0ac1\u0ab2\u0abe\u0a95\u0abe\u0aa4 \u0ab2\u0acb!",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Patola-inspired silk sarees are priced between Rs 3,499 and Rs 9,500.",
-          "source_title": "Rangoli Textile House Onboarding Data",
-          "source_url": "internal",
-          "category": "Pricing"
-        },
-        {
-          "fact_id": "F2",
-          "claim": "Bandhani dupattas start at Rs 899, and pure gajji silk dupattas start at Rs 1,850.",
-          "source_title": "Rangoli Textile House Catalog Notes",
-          "source_url": "surat_catalog_notes.txt",
-          "category": "Pricing"
-        },
-        {
-          "fact_id": "F3",
-          "claim": "Rangoli Textile House is located at Ring Road Textile Market, Surat, open from 10:30 AM to 8:30 PM.",
-          "source_title": "Rangoli Textile House Onboarding Data",
-          "source_url": "internal",
-          "category": "Location"
-        }
-      ]
-    },
-    {
-      "brief_id": "ed_02_hinglish",
-      "pack_id": "education",
-      "profile_id": "vidya_coaching",
-      "language": "Hinglish",
-      "config": "single_pass",
-      "mode": "LIVE",
-      "writer_model": "gemini-3.5-flash-lite",
-      "reviewer_model": "gemini-4-hydrogen",
-      "embed_model": "gemini-embedding-001",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 8,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "false",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 6676,
-      "cost_usd": 0.01528,
-      "latency_s": 73.692,
-      "edited_title": "Newton's First Law: Understanding Inertia Through a Bus Ride!",
-      "edited_body": "Hook: Have you ever wondered why you jerk forward when a bus driver suddenly applies the brakes? This everyday commute puzzle leads us straight to one of the most important laws in physics! Core Concept: Newton's First Law of Motion states that an object at rest stays at rest and an object in motion stays in motion with the same speed and in the same direction unless acted upon by an external force [F1]. This inherent property is called inertia. Types of Inertia: There are three main types of inertia - Inertia of Rest (falling backward when a stationary bus suddenly starts), Inertia of Motion (falling forward when a moving bus stops), and Inertia of Direction. Exam-Smart Corner: For Class 11 exams, understand this definition clearly as it forms the foundation for direct numerical and conceptual questions.",
-      "edited_caption": "Master Newton's First Law of Motion with Vidya STEM Academy! Perfect for Class 11 physics students.",
-      "edited_cta": "Subscribe to Vidya STEM Academy for more crystal-clear Class 11 physics concepts!",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Newton's First Law of Motion states that an object at rest stays at rest and an object in motion stays in motion with the same speed and in the same direction unless acted upon by an external force.",
-          "source_title": "NCERT Class 11 Physics Textbook",
-          "source_url": "https://ncert.nic.in/",
-          "category": "Physics Foundation"
-        }
-      ]
-    },
-    {
-      "brief_id": "cr_01_en",
-      "pack_id": "creator",
-      "profile_id": "aarav_ahmedabad",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "LIVE",
-      "writer_model": "gemini-3.5-flash-lite",
-      "reviewer_model": "gemini-4-hydrogen",
-      "embed_model": "gemini-embedding-001",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 6,
-      "voice_match_score": 8,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "false",
-      "grounding_dropped": false,
-      "revisions_used": 3,
-      "tokens": 18852,
-      "cost_usd": 0.042843,
-      "latency_s": 313.605,
-      "edited_title": "Best 5G Phone Under Rs 20,000 in India (2024): Battery & OIS Reality Check!",
-      "edited_body": "00:00 Hook: Exposing the fake hype of budget 5G camera promises. Seedhi baat, every brand tells you their phone has a flagship killer camera. Let's be honest, half of them fall apart the moment indoor lighting gets tricky. 01:30 The Contenders: Quick intro to the sub-20k segment. Budget 5G phones under Rs 20,000 are increasingly offering Optical Image Stabilization (OIS) as a key differentiator. 03:45 OIS Camera Test: Shaky auto-rickshaw ride comparison. No paid hype here, let's see which camera actually keeps the video stable when you are bumping through Ahmedabad potholes. 06:30 Battery Drain Reality: 5G usage, social scrolling, and gaming stress test. We want paisa vasool performance, not a phone that dies by 3 PM. 09:00 The Verdict: Who should buy vs who should skip. Buy if you want stable shots and solid endurance; skip if you expect flagship night photography. Which one deserves your hard-earned money without PR fluff?",
-      "edited_caption": "Seedhi baat, no paid hype! Finding the best 5G phone under Rs 20,000 with actual OIS and solid battery life. Check out the full reality check on Aarav Tech & Lifestyle.",
-      "edited_cta": "Drop a comment with your current phone and hit subscribe for 100% honest tech reviews!",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Budget 5G phones under Rs 20,000 are increasingly offering Optical Image Stabilization (OIS) as a key differentiator.",
-          "source_title": "TechMarket India Sub-20k Report",
-          "source_url": "https://example.com/sub-20k-report",
-          "category": "Camera"
-        }
-      ]
+      "review_score": 0.0,
+      "validator_issues_after": 0,
+      "requirement_coverage": 1.0,
+      "tokens": 5651,
+      "cost_usd": 0.007995,
+      "latency_s": 63.7075,
+      "architecture_model": {
+        "company_name": "CareFirst Outpatient Network",
+        "industry": "healthcare",
+        "executive_summary": "",
+        "recommended_style": "modular_monolith",
+        "style_tradeoffs": [
+          "Easier transactional consistency for clinical data",
+          "Requires disciplined module boundaries"
+        ],
+        "style_driving_requirement_ids": [
+          "REQ-01",
+          "REQ-03"
+        ],
+        "scalability_notes": "Infrastructure components are designed to scale horizontally to support the 25 percent annual growth rate in patient visits.",
+        "ai_automation_opportunities": [],
+        "departments": [
+          {
+            "name": "Compliance & Privacy",
+            "responsibilities": "Enforce HIPAA privacy, audit logs, and patient consent auditability."
+          },
+          {
+            "name": "Clinical Care",
+            "responsibilities": "Manage patient visits, zero chart loss, and clinical workflows."
+          },
+          {
+            "name": "IT",
+            "responsibilities": "Support scaling infrastructure for patient visit growth."
+          }
+        ],
+        "entity_relationships": [
+          {
+            "from_entity_id": "ENT-01",
+            "to_entity_id": "ENT-02",
+            "cardinality": "one_to_many",
+            "label": "has_consents"
+          }
+        ],
+        "storage_choices": [
+          {
+            "entity_group": "Clinical Records",
+            "entity_ids": [
+              "ENT-01",
+              "ENT-02"
+            ],
+            "storage_type": "relational_sql",
+            "rationale": "Requires strong ACID compliance, transactional integrity, and strict access controls for protected health information."
+          }
+        ],
+        "requirements": [
+          {
+            "id": "REQ-01",
+            "needs_verification": false,
+            "source_ref": "Company Brief",
+            "text": "Enforce strict HIPAA protected health information (PHI) privacy and audit logs.",
+            "req_type": "compliance",
+            "source": "user"
+          },
+          {
+            "id": "REQ-02",
+            "needs_verification": false,
+            "source_ref": "Company Brief",
+            "text": "Support 110,000 annual patient visits growing 25% per year.",
+            "req_type": "non_functional",
+            "source": "user"
+          },
+          {
+            "id": "REQ-03",
+            "needs_verification": false,
+            "source_ref": "Company Brief",
+            "text": "Ensure patient consent auditability and zero chart loss.",
+            "req_type": "functional",
+            "source": "user"
+          }
+        ],
+        "capabilities": [
+          {
+            "id": "CAP-01",
+            "needs_verification": false,
+            "source_ref": "REQ-01",
+            "name": "PHI Privacy and Audit Logging",
+            "owning_department": "Compliance & Privacy",
+            "requirement_ids": [
+              "REQ-01"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-02",
+            "needs_verification": true,
+            "source_ref": "REQ-02",
+            "name": "High-Volume Scaling Infrastructure",
+            "owning_department": "IT",
+            "requirement_ids": [
+              "REQ-02"
+            ],
+            "manual": true
+          },
+          {
+            "id": "CAP-03",
+            "needs_verification": false,
+            "source_ref": "REQ-03",
+            "name": "Patient Consent and Chart Integrity",
+            "owning_department": "Clinical Care",
+            "requirement_ids": [
+              "REQ-03"
+            ],
+            "manual": false
+          }
+        ],
+        "processes": [
+          {
+            "id": "PROC-01",
+            "needs_verification": true,
+            "source_ref": "REQ-03",
+            "name": "Patient Consent and Chart Management",
+            "steps": [
+              "S1: Collect patient consent",
+              "S2: Verify chart integrity",
+              "S3: Store in EHR"
+            ],
+            "actors": [
+              "Clinical Staff"
+            ],
+            "capability_ids": [
+              "CAP-03"
+            ],
+            "supporting_application_ids": [
+              "APP-01"
+            ],
+            "structured_steps": [
+              {
+                "step_id": "S1",
+                "label": "Collect patient consent",
+                "actor": "Clinical Staff",
+                "step_type": "task"
+              },
+              {
+                "step_id": "S2",
+                "label": "Verify chart integrity",
+                "actor": "Clinical Staff",
+                "step_type": "decision"
+              },
+              {
+                "step_id": "S3",
+                "label": "Store in EHR",
+                "actor": "Clinical Staff",
+                "step_type": "task"
+              }
+            ],
+            "transitions": [
+              {
+                "from_step_id": "S1",
+                "to_step_id": "S2",
+                "condition_label": ""
+              },
+              {
+                "from_step_id": "S2",
+                "to_step_id": "S3",
+                "condition_label": "Valid"
+              }
+            ],
+            "bottleneck_hypotheses": [
+              {
+                "hypothesis_id": "H-01",
+                "step_ids": [
+                  "S2"
+                ],
+                "description": "Manual chart verification may cause delays during peak hours.",
+                "status_label": "hypothesis, needs verification"
+              }
+            ],
+            "bottlenecks": [
+              "[S2] (hypothesis, needs verification) Manual chart verification may cause delays during peak hours."
+            ],
+            "raw_mermaid": "",
+            "mermaid_diagram": "flowchart TD\n  S1[\"Collect patient consent - Clinical Staff\"]\n  S2{\"Verify chart integrity - Clinical Staff\"}\n  S3[\"Store in EHR - Clinical Staff\"]\n  S1 --> S2\n  S2 -->|Valid| S3",
+            "mermaid_status_note": "Passed structural validation (structural_python)."
+          }
+        ],
+        "applications": [
+          {
+            "id": "APP-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "EHR Core System",
+            "purpose": "Manage patient records and consent",
+            "owning_department": "Clinical Care",
+            "capability_ids": [
+              "CAP-03",
+              "CAP-01"
+            ],
+            "integration_ids": [
+              "INT-01"
+            ],
+            "architecture_style": "modular_monolith",
+            "vendor": "Epic Systems",
+            "pricing_note": ""
+          },
+          {
+            "id": "APP-02",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Cloud Analytics Engine",
+            "purpose": "Process high-volume scaling infrastructure",
+            "owning_department": "IT",
+            "capability_ids": [
+              "CAP-02"
+            ],
+            "integration_ids": [
+              "INT-01"
+            ],
+            "architecture_style": "microservices",
+            "vendor": "Snowflake",
+            "pricing_note": ""
+          }
+        ],
+        "data_entities": [
+          {
+            "id": "ENT-01",
+            "needs_verification": false,
+            "source_ref": null,
+            "name": "Patient Record",
+            "attributes": [
+              "patient_id",
+              "first_name",
+              "last_name",
+              "date_of_birth",
+              "gender"
+            ],
+            "owning_application_id": "APP-01",
+            "owning_application_ids": [],
+            "sensitivity_level": "restricted",
+            "is_sensitive": true
+          },
+          {
+            "id": "ENT-02",
+            "needs_verification": false,
+            "source_ref": null,
+            "name": "Patient Consent",
+            "attributes": [
+              "consent_id",
+              "patient_id",
+              "consent_type",
+              "status",
+              "timestamp"
+            ],
+            "owning_application_id": "APP-01",
+            "owning_application_ids": [],
+            "sensitivity_level": "confidential",
+            "is_sensitive": true
+          }
+        ],
+        "integrations": [
+          {
+            "id": "INT-01",
+            "needs_verification": false,
+            "source_ref": null,
+            "source_application_id": "APP-01",
+            "target_application_id": "APP-02",
+            "protocol": "REST",
+            "data_exchanged": "De-identified patient visit metrics"
+          }
+        ],
+        "infrastructure_components": [
+          {
+            "id": "INFRA-01",
+            "needs_verification": false,
+            "source_ref": "REQ-02",
+            "name": "API Gateway",
+            "component_type": "web_gateway",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Deployed across multiple availability zones with auto-scaling to handle traffic spikes.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-02",
+            "needs_verification": false,
+            "source_ref": "REQ-02",
+            "name": "Core Compute Cluster",
+            "component_type": "compute_cluster",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Configured with horizontal pod autoscaling based on CPU and memory thresholds.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-03",
+            "needs_verification": false,
+            "source_ref": "REQ-02",
+            "name": "Analytics Processing Engine",
+            "component_type": "compute_cluster",
+            "hosted_application_ids": [
+              "APP-02"
+            ],
+            "resilience_notes": "Scales worker nodes dynamically to accommodate high-volume analytics jobs.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-04",
+            "needs_verification": false,
+            "source_ref": "REQ-02",
+            "name": "Primary Patient Database",
+            "component_type": "managed_database",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Multi-AZ deployment with automated failover and daily encrypted snapshots.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          }
+        ],
+        "security_controls": [
+          {
+            "id": "CTRL-01",
+            "needs_verification": true,
+            "source_ref": "PHI-01",
+            "name": "PHI Access Governance",
+            "protects_asset_ids": [
+              "ENT-01",
+              "ENT-02"
+            ],
+            "requirement_ids": [
+              "REQ-01"
+            ],
+            "threat_addressed": "Unauthorized access to sensitive patient health records and confidential consent forms.",
+            "compliance_standard": "HIPAA"
+          },
+          {
+            "id": "CTRL-02",
+            "needs_verification": true,
+            "source_ref": "ENC-01",
+            "name": "Database Encryption at Rest",
+            "protects_asset_ids": [
+              "ENT-01"
+            ],
+            "requirement_ids": [
+              "REQ-02"
+            ],
+            "threat_addressed": "Data exfiltration from primary patient database storage.",
+            "compliance_standard": "HIPAA"
+          }
+        ],
+        "risks": [
+          {
+            "id": "RISK-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "description": "Potential unauthorized disclosure of restricted patient records via cloud analytics queries.",
+            "severity": "high",
+            "mitigation": "Enforce strict data masking and tokenization before data ingestion into the analytics engine.",
+            "owner": "Security Engineering",
+            "assessment_label": "assessment, needs expert review"
+          }
+        ],
+        "assumptions": [
+          {
+            "id": "ASM-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "text": "Cloud migration is acceptable for non-PHI administrative workloads while core EHR remains hybrid.",
+            "rationale": "Brief mentions on-prem EHR and strict HIPAA requirements but does not specify cloud adoption stance.",
+            "confirmed_by_user": true,
+            "labeled_in_output": false,
+            "output_label": "[CONFIRMED]"
+          },
+          {
+            "id": "ASM-02",
+            "needs_verification": true,
+            "source_ref": "REQ-02",
+            "text": "IT department can scale infrastructure by 25% annually to meet visit growth.",
+            "rationale": "Required to support rapid patient volume expansion.",
+            "confirmed_by_user": false,
+            "labeled_in_output": true,
+            "output_label": "[UNCONFIRMED]"
+          }
+        ],
+        "data_er_diagram": "erDiagram\n  ENT-01 {\n    string entity_name \"Patient Record\"\n    string patient_id PK\n    string first_name\n    string last_name\n    string date_of_birth\n    string gender\n  }\n  ENT-02 {\n    string entity_name \"Patient Consent\"\n    string consent_id PK\n    string patient_id\n    string consent_type\n    string status\n    string timestamp\n  }\n  ENT-01 ||--o{ ENT-02 : has_consents",
+        "deployment_diagram": "flowchart TD\n  subgraph INFRA-01[\"API Gateway web_gateway\"]\n    APP-01[\"EHR Core System\"]\n  end\n  subgraph INFRA-02[\"Core Compute Cluster compute_cluster\"]\n    INFRA-02_NODE[\"Core Compute Cluster compute_cluster\"]\n  end\n  subgraph INFRA-03[\"Analytics Processing Engine compute_cluster\"]\n    APP-02[\"Cloud Analytics Engine\"]\n  end\n  subgraph INFRA-04[\"Primary Patient Database managed_database\"]\n    INFRA-04_NODE[\"Primary Patient Database managed_database\"]\n  end\n  APP-01 -->|REST| APP-02",
+        "mermaid_diagrams": {},
+        "needs_verification_count": 9
+      }
     }
-  ],
-  "hydrogen_calls_used": 12
+  ]
 }
