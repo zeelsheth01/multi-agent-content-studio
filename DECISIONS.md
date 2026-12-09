@@ -19,3 +19,10 @@ Self-correction is bounded by `MAX_REVISION_ROUNDS` (default `3`), `DEFAULT_TOKE
 
 ## 6. Explicit Offline Mock Mode
 `MockDemoProvider` (`studio/llm/demo_responses.py`) returns deterministic mock JSON so CI, unit tests, and evaluators can exercise graph routing, URL/compliance checks, RAG retrieval, and exporters without API keys or network calls. All UI banners, `logs/runs.jsonl`, and `/evals` CSV/Markdown outputs tag demo runs `MOCK` and refuse writes to the live evaluation table. *Trade-off:* mock mode cannot measure real LLM prose quality—only live `--mode live` runs establish model performance.
+
+## 7. Large Layer Output Limits
+### Large layer output limits
+To avoid `MAX_OUTPUT_TOKENS` truncation and respect Gemini free-tier RPM/RPD quotas across the 9-agent Enterprise Architect AI pipeline:
+- **Per-agent output caps:** `orchestrator_node` enforces `ORCHESTRATOR_MAX_OUTPUT_TOKENS` (`1024`) and receives only the brief, active industry template, and delimited RAG reference notes rather than the full `ArchitectureModel`.
+- **Small structured sub-calls for large layers (planned for Milestones 3–5):** The Application, Data, and Cloud/Infrastructure layers will each emit focused sub-schemas in separate bounded calls (e.g., Application landscape separate from Integrations; Data entities separate from the Mermaid `erDiagram`; Infrastructure nodes separate from the deployment diagram), keeping each structured JSON response compact under `MAX_OUTPUT_TOKENS=2048`.
+- **Configurable pipeline scope & loop cap:** `PIPELINE_MODE` (`mvp` vs `full`) and `MAX_VALIDATION_ROUNDS=2` (default) cap total live requests so evaluation runs remain reproducible within free-tier daily budgets.

@@ -593,7 +593,91 @@ def build_demo_response(role: str, user_prompt: str) -> dict[str, Any]:
             ),
         }
 
+    if role == "ea_orchestrator":
+        from studio.ea.completeness import assess_brief_completeness, default_question_for_item
+
+        ea_brief = _extract_delimited_brief(user_prompt, brief)
+        comp = assess_brief_completeness(ea_brief)
+        if comp.is_complete:
+            questions: list[dict[str, str]] = []
+            assumptions = [
+                {
+                    "id": "ASM-1",
+                    "text": "Peak festive/surge load is modeled at 2.5x baseline volume unless you specify another multiplier.",
+                    "rationale": "Supports infrastructure sizing and resilience choices in downstream Cloud/Infra layer.",
+                    "confirmed_by_user": False,
+                },
+                {
+                    "id": "ASM-2",
+                    "text": "Target deployment uses managed cloud services within stated budget unless on-prem hosting is required.",
+                    "rationale": "Avoids custom hardware operations while keeping infrastructure maintainable.",
+                    "confirmed_by_user": False,
+                },
+            ]
+        else:
+            questions = [
+                {
+                    "question_id": f"Q-{idx}",
+                    "checklist_item": item,
+                    "question": default_question_for_item(item),
+                    "why_needed": f"Needed to ground `{item}` without inventing company facts.",
+                }
+                for idx, item in enumerate(comp.missing_items[:5], start=1)
+            ]
+            assumptions = [
+                {
+                    "id": "ASM-1",
+                    "text": "Unstated non-functional targets default to standard business-hours SLA until clarified.",
+                    "rationale": "Provisional baseline pending user answers to open checklist questions.",
+                    "confirmed_by_user": False,
+                }
+            ]
+        return {
+            "company_name": profile_name,
+            "extracted_evidence": comp.evidence_by_item,
+            "requirements": [
+                {
+                    "id": "REQ-1",
+                    "text": f"Support core company operations described in brief: {ea_brief[:110]}",
+                    "req_type": "functional",
+                    "source": "user",
+                },
+                {
+                    "id": "REQ-2",
+                    "text": "Apply baseline access control and auditability across core systems.",
+                    "req_type": "compliance",
+                    "source": "assumed",
+                },
+            ],
+            "clarifying_questions": questions,
+            "assumptions": assumptions,
+            "llm_claimed_complete": comp.is_complete,
+            "plan_steps": [
+                "Confirm user answers and explicit assumptions (Human Checkpoint 1)",
+                "Map business capabilities and workflows",
+                "Design application, data, cloud, and security layers",
+                "Run deterministic validators and architecture review",
+            ],
+            "demo_mode_label": "MOCK",
+        }
+
     return {"note": f"Demo fallback for {role}"}
+
+
+def _extract_delimited_brief(prompt: str, default: str) -> str:
+    start_tag = "<<<UNTRUSTED_COMPANY_BRIEF_DATA_ONLY>>>"
+    end_tag = "<<<END_UNTRUSTED_COMPANY_BRIEF>>>"
+    if start_tag in prompt and end_tag in prompt:
+        raw = prompt.split(start_tag, 1)[1].split(end_tag, 1)[0].strip()
+        lines = [
+            ln
+            for ln in raw.splitlines()
+            if not ln.strip().startswith("SECURITY RULE:")
+        ]
+        cleaned = "\n".join(lines).strip()
+        if cleaned:
+            return cleaned
+    return default
 
 
 def _extract_block(prompt: str, header: str, default: str) -> str:

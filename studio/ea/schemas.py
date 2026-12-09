@@ -192,9 +192,32 @@ class Assumption(EAElementBase):
     """Explicit modeling assumption tracking user confirmation and output labeling."""
 
     text: str = Field(min_length=1)
+    rationale: str = ""
     confirmed_by_user: bool = False
     labeled_in_output: bool = False
     output_label: str = ""
+
+
+class ClarifyingQuestion(BaseModel):
+    """Targeted question tied to a specific missing brief checklist item."""
+
+    question_id: str = Field(min_length=1)
+    checklist_item: str = Field(min_length=1)
+    question: str = Field(min_length=1)
+    why_needed: str = ""
+
+
+class OrchestratorOutput(BaseModel):
+    """Structured output returned by `orchestrator_node` (never self-judges completeness)."""
+
+    company_name: str = ""
+    extracted_evidence: dict[str, str] = Field(default_factory=dict)
+    requirements: list[Requirement] = Field(default_factory=list)
+    clarifying_questions: list[ClarifyingQuestion] = Field(default_factory=list)
+    assumptions: list[Assumption] = Field(default_factory=list)
+    llm_claimed_complete: bool = False
+    plan_steps: list[str] = Field(default_factory=list)
+    demo_mode_label: str = ""
 
 
 class ArchitectureModel(BaseModel):
@@ -336,9 +359,13 @@ class ArchitectState(TypedDict, total=False):
     require_human_checkpoints: bool
     checkpoint_stage: str  # "", "awaiting_assumptions_approval", "awaiting_final_approval", "validation_failed", "completed"
 
-    clarifying_questions: list[str]
+    clarifying_questions: list[dict[str, Any]]
+    open_questions: list[dict[str, Any]]
     user_answers: dict[str, str]
     assumptions_confirmed: bool
+    rejected_assumption_ids: list[str]
+    completeness_report: dict[str, Any]
+    orchestrator_plan: dict[str, Any]
 
     max_validation_rounds: int
     validation_round: int

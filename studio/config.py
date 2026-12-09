@@ -75,6 +75,9 @@ class StudioSettings:
     llm_retry_base_delay: float = field(default_factory=lambda: float(os.getenv("LLM_RETRY_BASE_DELAY", "1.0")))
     call_pace_seconds: float = field(default_factory=lambda: float(os.getenv("CALL_PACE_SECONDS", "0.0")))
     max_output_tokens: int = field(default_factory=lambda: int(os.getenv("MAX_OUTPUT_TOKENS", "2048")))
+    orchestrator_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("ORCHESTRATOR_MAX_OUTPUT_TOKENS", "1024"))
+    )
     thinking_level: str = field(default_factory=lambda: os.getenv("THINKING_LEVEL", "LOW").strip().upper())
     tavily_api_key: str = field(default_factory=lambda: os.getenv("TAVILY_API_KEY", "").strip())
     max_revision_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVISION_ROUNDS", "3")))

@@ -19,6 +19,9 @@ from studio.agents.core import (
     writer_node,
 )
 from studio.config import StudioSettings
+from studio.ea.agents import orchestrator_node
+from studio.ea.schemas import ArchitectState, ArchitectureModel, AudienceMode, PipelineMode
+from studio.ea.templates import IndustryId
 from studio.llm.client import StudioLLMClient
 from studio.metrics import append_audit_entry, append_run_log, record_run_metric
 from studio.schemas import AgentCallTelemetry, AuditEntry, PackId, RunMetric, StudioState
@@ -258,3 +261,164 @@ def run_core_production(
     out: StudioState = _execute_graph(app, resumed, on_node_update=on_node_update)
     _persist_run_telemetry(out, settings, time.perf_counter() - t0)
     return out
+
+
+# ---------------------------------------------------------------------------
+# Enterprise Architect AI Workflow (Milestone 2: Orchestrator & Checkpoint 1)
+# ---------------------------------------------------------------------------
+
+
+def create_ea_initial_state(
+    *,
+    brief: str,
+    industry_id: IndustryId,
+    profile_id: str,
+    settings: StudioSettings,
+    audience_mode: AudienceMode = "both",
+    pipeline_mode: PipelineMode = "full",
+    require_human_checkpoints: bool = True,
+) -> ArchitectState:
+    """Build initial shared ArchitectState for an Enterprise Architect AI run."""
+    return ArchitectState(
+        run_id=f"ea_{uuid.uuid4().hex[:8]}",
+        brief=brief,
+        industry_id=industry_id,
+        profile_id=profile_id,
+        audience_mode=audience_mode,
+        pipeline_mode=pipeline_mode,
+        require_human_checkpoints=require_human_checkpoints,
+        checkpoint_stage="",
+        clarifying_questions=[],
+        open_questions=[],
+        user_answers={},
+        assumptions_confirmed=False,
+        rejected_assumption_ids=[],
+        max_validation_rounds=settings.max_validation_rounds,
+        validation_round=0,
+        max_revisions=settings.max_revision_rounds,
+        revision_round=0,
+        pass_threshold=settings.review_pass_threshold,
+        token_budget=settings.token_budget,
+        tokens_used=0,
+        score_history=[],
+        agent_logs=[],
+        agent_telemetry=[],
+        ready_for_export=False,
+    )
+
+
+def build_ea_graph(settings: StudioSettings):
+    """Compile the EA LangGraph workflow (Milestone 2: Orchestrator -> Checkpoint 1)."""
+    llm = StudioLLMClient(settings)
+    graph = StateGraph(ArchitectState)
+    graph.add_node("orchestrator", lambda s: orchestrator_node(s, llm, settings))
+
+    def after_orchestrator_router(state: ArchitectState) -> Literal["__end__"]:
+        return "__end__"
+
+    graph.add_edge(START, "orchestrator")
+    graph.add_conditional_edges("orchestrator", after_orchestrator_router, {"__end__": END})
+    return graph.compile()
+
+
+def run_ea_orchestration(
+    *,
+    brief: str,
+    industry_id: IndustryId = "ecommerce",
+    profile_id: str = "apex_ecommerce",
+    settings: StudioSettings,
+    audience_mode: AudienceMode = "both",
+    pipeline_mode: PipelineMode = "full",
+    require_human_checkpoints: bool = True,
+    on_node_update: Callable[[str, ArchitectState], None] | None = None,
+) -> ArchitectState:
+    """Run EA Orchestrator and pause at `awaiting_assumptions_approval` when checkpoints enabled."""
+    app = build_ea_graph(settings)
+    init_state = create_ea_initial_state(
+        brief=brief,
+        industry_id=industry_id,
+        profile_id=profile_id,
+        settings=settings,
+        audience_mode=audience_mode,
+        pipeline_mode=pipeline_mode,
+        require_human_checkpoints=require_human_checkpoints,
+    )
+    return _execute_graph(app, init_state, on_node_update=on_node_update)  # type: ignore[arg-type, return-value]
+
+
+def resume_ea_after_assumptions(
+    state: ArchitectState,
+    *,
+    answers: dict[str, str] | None = None,
+    confirmed_assumption_ids: list[str] | None = None,
+    edited_assumptions: dict[str, str] | None = None,
+    rejected_assumption_ids: list[str] | None = None,
+) -> ArchitectState:
+    """Apply Checkpoint 1 human answers and assumption confirmations/edits/rejections, logging to audit trail."""
+    resumed: ArchitectState = dict(state)  # type: ignore[assignment]
+    ans_map = {k.strip(): v.strip() for k, v in (answers or {}).items() if v and v.strip()}
+    confirmed_set = set(confirmed_assumption_ids or [])
+    edited_map = {k: v.strip() for k, v in (edited_assumptions or {}).items() if v and v.strip()}
+    rejected_set = set(rejected_assumption_ids or [])
+
+    raw_questions = list(resumed.get("clarifying_questions") or [])
+    recorded_answers = dict(resumed.get("user_answers") or {})
+    open_questions: list[dict[str, Any]] = []
+    for q in raw_questions:
+        qid = str(q.get("question_id", ""))
+        item_key = str(q.get("checklist_item", ""))
+        matched_answer = ans_map.get(qid) or ans_map.get(item_key) or ""
+        if matched_answer:
+            recorded_answers[qid or item_key] = matched_answer
+        else:
+            open_questions.append({**q, "status": "unanswered"})
+
+    model = ArchitectureModel.model_validate(resumed.get("architecture_model") or {})
+    updated_assumptions = []
+    for asm in model.assumptions:
+        if asm.id in rejected_set:
+            continue
+        new_text = edited_map.get(asm.id, asm.text)
+        is_confirmed = asm.confirmed_by_user or (asm.id in confirmed_set) or (asm.id in edited_map)
+        updated_assumptions.append(
+            asm.model_copy(
+                update={
+                    "text": new_text,
+                    "confirmed_by_user": is_confirmed,
+                    "output_label": "[CONFIRMED]" if is_confirmed else "[UNCONFIRMED]",
+                    "labeled_in_output": not is_confirmed,
+                }
+            )
+        )
+    model = model.model_copy(update={"assumptions": updated_assumptions})
+
+    logs = list(resumed.get("agent_logs") or [])
+    logs.append(
+        f"Human Checkpoint 1: {len(recorded_answers)} question(s) answered, "
+        f"{len(open_questions)} open question(s) carried forward, "
+        f"{sum(1 for a in updated_assumptions if a.confirmed_by_user)} assumption(s) confirmed, "
+        f"{len(rejected_set)} rejected."
+    )
+
+    append_audit_entry(
+        AuditEntry(
+            run_id=resumed.get("run_id", "ea_run"),
+            pack_id=resumed.get("industry_id", "ecommerce"),
+            profile_id=resumed.get("profile_id", "apex_ecommerce"),
+            actor="human_user",
+            action="assumptions_checkpoint_resolved",
+            details=(
+                f"Confirmed={sorted(confirmed_set)}, Edited={sorted(edited_map)}, "
+                f"Rejected={sorted(rejected_set)}, OpenQuestions={len(open_questions)}"
+            ),
+        )
+    )
+
+    resumed["user_answers"] = recorded_answers
+    resumed["open_questions"] = open_questions
+    resumed["rejected_assumption_ids"] = sorted(rejected_set)
+    resumed["assumptions_confirmed"] = any(a.confirmed_by_user for a in updated_assumptions) or not updated_assumptions
+    resumed["architecture_model"] = model.model_dump()
+    resumed["checkpoint_stage"] = "assumptions_resolved"
+    resumed["agent_logs"] = logs
+    return resumed

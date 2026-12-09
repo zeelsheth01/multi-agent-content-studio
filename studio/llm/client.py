@@ -48,6 +48,7 @@ class LLMProvider(ABC):
         use_search: bool = False,
         use_pro: bool = False,
         model_override: str | None = None,
+        max_output_tokens_override: int | None = None,
     ) -> tuple[T, int]:
         """Generate a validated Pydantic model and return `(result, tokens_used)`."""
 
@@ -82,6 +83,7 @@ class MockDemoProvider(LLMProvider):
         use_search: bool = False,
         use_pro: bool = False,
         model_override: str | None = None,
+        max_output_tokens_override: int | None = None,
     ) -> tuple[T, int]:
         self.last_grounding_dropped = False
         self.last_retries = 0
@@ -205,16 +207,18 @@ class GeminiProvider(LLMProvider):
         contents: str,
         response_model: type[T],
         use_search: bool,
+        max_output_tokens_override: int | None = None,
     ) -> tuple[Any, bool, int]:
         from google.genai import types  # type: ignore
 
         api_error_cls = _get_api_error_cls()
+        out_cap = max_output_tokens_override if max_output_tokens_override is not None else self.settings.max_output_tokens
         config_kwargs: dict[str, Any] = {
             "system_instruction": system_prompt,
             "response_mime_type": "application/json",
             "response_schema": response_model,
             "temperature": 0.4,
-            "max_output_tokens": max(256, int(self.settings.max_output_tokens)),
+            "max_output_tokens": max(256, int(out_cap)),
         }
         thinking_level = (self.settings.thinking_level or "").strip().upper()
         if thinking_level and thinking_level in {"MINIMAL", "LOW", "MEDIUM", "HIGH"}:
@@ -290,6 +294,7 @@ class GeminiProvider(LLMProvider):
         use_search: bool = False,
         use_pro: bool = False,
         model_override: str | None = None,
+        max_output_tokens_override: int | None = None,
     ) -> tuple[T, int]:
         model_name = model_override or (
             self.settings.gemini_pro_model if use_pro else self.settings.gemini_model
@@ -301,6 +306,7 @@ class GeminiProvider(LLMProvider):
             contents=user_prompt,
             response_model=response_model,
             use_search=use_search,
+            max_output_tokens_override=max_output_tokens_override,
         )
         total_tokens, in_tok, out_tok = self._extract_tokens(response, user_prompt)
         total_retries = retries
@@ -329,6 +335,7 @@ class GeminiProvider(LLMProvider):
                 contents=repair_prompt,
                 response_model=response_model,
                 use_search=False,
+                max_output_tokens_override=max_output_tokens_override,
             )
             r_tot, r_in, r_out = self._extract_tokens(repair_resp, repair_prompt)
             total_tokens += r_tot
@@ -470,6 +477,7 @@ class StudioLLMClient:
         use_search: bool = False,
         use_pro: bool = False,
         model_override: str | None = None,
+        max_output_tokens_override: int | None = None,
     ) -> tuple[T, int]:
         """Delegate structured generation to the active LLMProvider."""
         return self.provider.generate_structured(
@@ -480,6 +488,7 @@ class StudioLLMClient:
             use_search=use_search,
             use_pro=use_pro,
             model_override=model_override,
+            max_output_tokens_override=max_output_tokens_override,
         )
 
     def embed_texts(self, texts: list[str]) -> list[list[float]] | None:
