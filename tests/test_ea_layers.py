@@ -20,10 +20,10 @@ from studio.ea.schemas import (
     SoftwareArchitectureOutput,
     StyleRecommendation,
 )
-from studio.ea.validators import validate_architecture_model, validate_mermaid_structure
+from studio.ea.validators import compute_security_checklist_coverage, validate_architecture_model, validate_mermaid_structure
 from studio.graph.workflow import resume_ea_after_assumptions, run_ea_layers, run_ea_orchestration
 from studio.llm.client import LLMProvider, StudioLLMClient
-from studio.metrics import filter_real_metrics, load_metrics
+from studio.metrics import filter_real_metrics, load_audit_log, load_metrics, load_real_metrics, load_runs_log
 
 COMPLETE_BRIEF = (
     "E-commerce retail platform with 500 employees across 5 warehouses. "
@@ -59,7 +59,7 @@ def test_full_pipeline_runs_all_layers_and_passes_full_validation(tmp_path, monk
     )
     done = run_ea_layers(resumed, settings=cfg, pipeline_mode="full")
 
-    assert done["checkpoint_stage"] == "awaiting_review"
+    assert done["checkpoint_stage"] == "validation_report_ready"
     agents = [t["agent"] for t in done["agent_telemetry"]]
     assert agents == [
         "orchestrator",
@@ -90,10 +90,15 @@ def test_full_pipeline_runs_all_layers_and_passes_full_validation(tmp_path, monk
     assert vendor_app["needs_verification"] is True
     assert vendor_app["pricing_note"] == ""
 
-    # All telemetry/metrics remain MOCK and excluded from real metrics
+    # All telemetry/metrics/audit/logs remain MOCK and excluded from real metrics
     saved = next(m for m in load_metrics() if m.run_id == done["run_id"])
     assert saved.mode == "MOCK" and saved.is_mock is True
     assert done["run_id"] not in {m.run_id for m in filter_real_metrics(load_metrics())}
+    assert done["run_id"] not in {m.run_id for m in load_real_metrics()}
+    audit_hits = [a for a in load_audit_log(limit=20) if a.run_id == done["run_id"]]
+    assert audit_hits and all(a.mode == "MOCK" for a in audit_hits)
+    run_logs = [r for r in load_runs_log(limit=20) if r.get("run_id") == done["run_id"]]
+    assert len(run_logs) == 1 and run_logs[0]["mode"] == "MOCK"
 
 
 def test_mvp_pipeline_skips_cloud_and_security_and_passes_mvp_validation(tmp_path, monkeypatch) -> None:
@@ -110,7 +115,7 @@ def test_mvp_pipeline_skips_cloud_and_security_and_passes_mvp_validation(tmp_pat
         pipeline_mode="mvp",
         require_human_checkpoints=False,
     )
-    assert done["checkpoint_stage"] == "awaiting_review"
+    assert done["checkpoint_stage"] == "validation_report_ready"
     agents = [t["agent"] for t in done["agent_telemetry"]]
     assert agents == [
         "orchestrator",
@@ -375,3 +380,109 @@ def test_deterministic_er_and_deployment_renderers_sanitize_labels() -> None:
     assert er_check.valid is True, er_check.errors
     assert dep_check.valid is True, dep_check.errors
     assert "call alert()" not in dep.lower()
+
+
+def test_vendor_product_and_pricing_text_force_needs_verification() -> None:
+    app_prod = Application(
+        id="APP-P1",
+        name="Orders Service",
+        purpose="Backed by PostgreSQL and Redis for fast checkout",
+        owning_department="Ops",
+        capability_ids=["CAP-1"],
+        needs_verification=False,
+        source_ref=None,
+    )
+    infra_price = InfrastructureComponent(
+        id="INF-P1",
+        component_type="managed_database",
+        hosted_application_ids=["APP-P1"],
+        resilience_notes="Estimated $120 per month licensing cost",
+        needs_verification=False,
+        source_ref="",
+    )
+    app_sourced = Application(
+        id="APP-P2",
+        name="Gateway",
+        purpose="Uses PostgreSQL per user architecture notes",
+        owning_department="Ops",
+        capability_ids=["CAP-1"],
+        source_ref="user_brief:section_2",
+    )
+    assert app_prod.needs_verification is True
+    assert infra_price.needs_verification is True
+    assert app_sourced.needs_verification is False
+
+
+def test_security_checklist_hand_computed_and_industry_addons_exclusive() -> None:
+    from studio.ea.schemas import SecurityControl
+
+    # Generic baseline has 8 controls; payments adds 2 (total 10); healthcare adds 2 (total 10).
+    base_model = ArchitectureModel(
+        industry="saas_startup",
+        security_controls=[
+            SecurityControl(
+                id="SEC-1",
+                name="OAuth Auth & RBAC",
+                protects_asset_ids=["APP-1"],
+                threat_addressed="Unauthorized access; also uses PCI tokenization and PHI consent logs",
+            )
+        ],
+    )
+    # Only authn_mfa + authz_rbac (2 of 8 = 0.25) apply; payments & healthcare keywords ignored for saas_startup!
+    cov_saas, _, notice = compute_security_checklist_coverage(base_model, industry="saas_startup")
+    assert notice == "project baseline, not a compliance standard"
+    assert cov_saas == 0.25
+
+    # For banking_payments: 2 generic + 2 payments add-ons (tokenization, pci/payment) = 4 of 10 = 0.40
+    cov_pay, _, _ = compute_security_checklist_coverage(base_model, industry="banking_payments")
+    assert cov_pay == 0.4
+
+    # For healthcare: 2 generic + 2 healthcare add-ons (phi, consent) = 4 of 10 = 0.40
+    cov_hc, _, _ = compute_security_checklist_coverage(base_model, industry="healthcare")
+    assert cov_hc == 0.4
+
+
+def test_single_call_respects_layer_max_items_cap() -> None:
+    class OversizedLayerProvider(LLMProvider):
+        is_demo = True
+        last_grounding_dropped = False
+        last_retries = 0
+        last_model_used = "mock"
+        last_input_tokens = 10
+        last_output_tokens = 20
+
+        def generate_structured(self, *, response_model, **_kwargs):
+            apps = [
+                Application(
+                    id=f"APP-{i}",
+                    name=f"App {i}",
+                    purpose="Service",
+                    owning_department="Ops",
+                    capability_ids=["CAP-1"],
+                )
+                for i in range(1, 11)
+            ]
+            payload = SoftwareArchitectureOutput(applications=apps, has_more_items=False)
+            return response_model.model_validate(payload.model_dump()), 100
+
+        def embed_texts(self, texts):
+            return None
+
+        def generate_image(self, prompt: str, output_path: Path) -> str:
+            return ""
+
+    cfg = _mock_settings(layer_max_items=3)
+    out = software_architecture_node(
+        {
+            "run_id": "ea_cap_limit",
+            "tokens_used": 0,
+            "token_budget": 120000,
+            "pending_diagram_issues": [],
+            "architecture_model": ArchitectureModel(
+                capabilities=[Capability(id="CAP-1", name="Orders", owning_department="Ops", requirement_ids=["REQ-1"])]
+            ).model_dump(),
+        },
+        StudioLLMClient(cfg, provider=OversizedLayerProvider()),
+        cfg,
+    )
+    assert len(out["architecture_model"]["applications"]) == 3

@@ -974,11 +974,11 @@ def validate_architecture_stage_node(state: ArchitectState) -> dict[str, Any]:
     )
     return {
         "validation_report": report.model_dump(),
-        "checkpoint_stage": "awaiting_review",
+        "checkpoint_stage": "validation_report_ready",
         "agent_logs": _append_log(
             state,  # type: ignore[arg-type]
             f"Validators ({val_stage}): passed={report.passed}, req_coverage={report.requirement_coverage:.0%}, "
             f"consistency={report.cross_layer_consistency:.0%}, sec_cov={report.security_checklist_coverage:.0%}, "
-            f"issues={len(report.issues)}; ready for Milestone 5 review.",
+            f"issues={len(report.issues)}; validation report ready.",
         ),
     }

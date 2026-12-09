@@ -53,12 +53,14 @@ ResponsibleLayer = Literal[
 
 # Deterministic patterns triggering needs_verification=True when source_ref is absent
 _PRICING_CLAIM_RE = re.compile(
-    r"(?:\$\s*\d|₹\s*\d|\b(?:usd|eur|inr|rs\.?)\s*\d|\b\d+(?:\.\d+)?\s*(?:per\s+month|/mo|per\s+year|/yr|cost|pricing)\b)",
+    r"(?:\$\s*\d|₹\s*\d|€\s*\d|£\s*\d|\b(?:usd|eur|inr|rs\.?)\s*[\d,]+|\b\d+(?:\.\d+)?\s*(?:per\s+month|/mo|per\s+year|/yr)|"
+    r"\b(?:pricing\s+tier|license\s+fee|subscription\s+cost|monthly\s+cost|annual\s+cost|cost\s+estimate)\b)",
     re.IGNORECASE,
 )
 _VENDOR_CLAIM_RE = re.compile(
     r"\b(?:aws|amazon\s+web\s+services|azure|gcp|google\s+cloud|cloudflare|stripe|razorpay|"
-    r"snowflake|databricks|okta|auth0|salesforce|sap|oracle|datadog|mongodb\s+atlas)\b",
+    r"snowflake|databricks|okta|auth0|salesforce|sap|oracle|datadog|mongodb(?:\s+atlas)?|"
+    r"postgres(?:ql)?|mysql|redis|kafka|kubernetes|eks|aks|gke|rds|dynamodb|firebase|supabase|django|fastapi|react)\b",
     re.IGNORECASE,
 )
 _COMPLIANCE_CLAIM_RE = re.compile(

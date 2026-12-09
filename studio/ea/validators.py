@@ -62,7 +62,7 @@ def compute_security_checklist_coverage(
 
     ind = (industry or model.industry or "").strip().lower()
     addons = data.get("industry_addons") or {}
-    if ind in {"payments", "banking", "fintech", "ecommerce", "e-commerce"} and "payments" in addons:
+    if ind in {"payments", "banking", "banking_payments", "fintech", "ecommerce", "e-commerce"} and "payments" in addons:
         items.extend(addons["payments"])
     elif ind in {"healthcare", "health", "clinical", "medtech"} and "healthcare" in addons:
         items.extend(addons["healthcare"])
