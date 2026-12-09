@@ -638,7 +638,7 @@ def build_demo_response(role: str, user_prompt: str) -> dict[str, Any]:
             "requirements": [
                 {
                     "id": "REQ-1",
-                    "text": f"Support core company operations described in brief: {ea_brief[:110]}",
+                    "text": f"Support core company operations described in brief: {ea_brief}",
                     "req_type": "functional",
                     "source": "user",
                 },

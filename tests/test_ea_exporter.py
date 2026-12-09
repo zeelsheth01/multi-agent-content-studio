@@ -9,8 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from studio.config import StudioSettings
-from studio.ea.exporter import export_ea_bundle, render_architecture_blueprint_markdown
+from studio.config import BASE_DIR, StudioSettings
+from studio.ea.exporter import (
+    export_ea_bundle,
+    format_cell_with_ellipsis,
+    render_architecture_blueprint_markdown,
+)
 from studio.ea.schemas import (
     Application,
     ArchitectureModel,
@@ -326,3 +330,70 @@ def test_zip_bundle_contents_mock_watermarks_and_json_roundtrip(
         *res["diagram_files"],
     }
     assert names == expected_exact
+
+
+def test_exporter_and_workflow_never_touch_real_data_or_runs_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import studio.config as cfg_mod
+    import studio.ea.exporter as exp_mod
+    import studio.metrics as met_mod
+
+    real_runs = BASE_DIR / "data" / "runs"
+    real_data = BASE_DIR / "data"
+    assert real_runs not in Path(exp_mod.RUNS_DIR).parents and Path(exp_mod.RUNS_DIR) != real_runs
+    assert real_data not in Path(met_mod.METRICS_FILE).parents
+    assert real_data not in Path(met_mod.RUNS_LOG_FILE).parents
+    assert real_data not in Path(met_mod.AUDIT_LOG_FILE).parents
+
+    before_entries = set(p.name for p in real_runs.iterdir()) if real_runs.exists() else set()
+    state = _full_mock_approved_state(tmp_path, monkeypatch, pipeline_mode="full")
+    exported_state = run_ea_export(state, export_kind="final", settings=_mock_settings())  # type: ignore[arg-type]
+    export_path = Path(exported_state["exporter_output"]["export_dir"])
+    assert export_path.is_relative_to(Path(cfg_mod.RUNS_DIR))
+    after_entries = set(p.name for p in real_runs.iterdir()) if real_runs.exists() else set()
+    assert before_entries == after_entries
+
+
+def test_requirement_text_not_silently_truncated_and_ellipsis_helper(tmp_path: Path) -> None:
+    cfg = _mock_settings()
+    long_brief = (
+        "Global healthcare diagnostic network with 2200 clinicians operating 14 regional clinics, "
+        "patient portal, HL7 FHIR EHR integration, lab imaging PACS archive, strict HIPAA audit logging, "
+        "zero downtime SLA, budget capped at mid-tier cloud spend, 100k visits per month targeting 3x scale."
+    )
+    paused = run_ea_orchestration(
+        brief=long_brief,
+        industry_id="healthcare",
+        profile_id="medicare_plus",
+        settings=cfg,
+    )
+    st = create_ea_initial_state(brief=long_brief, industry_id="healthcare", profile_id="medicare_plus", settings=cfg)
+    model = ArchitectureModel.model_validate(paused["architecture_model"])
+    st["architecture_model"] = model.model_dump()
+    res = export_ea_bundle(st, export_kind="draft", output_dir=tmp_path / "no_trunc", settings=cfg)
+    bp_text = Path(res["blueprint_path"]).read_text(encoding="utf-8")
+    raw_json = Path(res["model_json_path"]).read_text(encoding="utf-8")
+
+    # Full brief text inside REQ-1 must appear intact in both blueprint.md and JSON (no silent [:110] cutoff)
+    assert "100k visits per month targeting 3x scale." in bp_text
+    assert "100k visits per month targeting 3x scale." in raw_json
+
+    shortened = format_cell_with_ellipsis("Alpha Beta Gamma Delta Epsilon", max_len=15)
+    assert shortened.endswith("...")
+    assert len(shortened) <= 15
+
+
+def test_mermaid_diagrams_render_as_fenced_blocks_in_blueprint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg = _mock_settings()
+    state = _full_mock_approved_state(tmp_path, monkeypatch, pipeline_mode="full")
+    md, diagrams, _val, _rev = render_architecture_blueprint_markdown(state, audience_mode="both", settings=cfg)
+
+    assert len(diagrams) >= 3
+    assert md.count("```mermaid\n") == len(diagrams)
+    assert md.count("\n```\n") >= len(diagrams)
+    for fname in diagrams:
+        first_line = diagrams[fname].splitlines()[0]
+        assert f"```mermaid\n{first_line}" in md

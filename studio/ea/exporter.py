@@ -47,6 +47,14 @@ def escape_md_text(value: Any) -> str:
     return text
 
 
+def format_cell_with_ellipsis(value: Any, max_len: int | None = None) -> str:
+    """Escape Markdown table cell text without silent truncation; if shortened, end with '...'."""
+    escaped = escape_md_text(value)
+    if max_len is not None and len(escaped) > max_len and max_len >= 4:
+        return escaped[: max_len - 3].rstrip() + "..."
+    return escaped
+
+
 def _detect_is_mock(state: ArchitectState, settings: StudioSettings | None = None) -> bool:
     if settings is not None and settings.use_demo_mode():
         return True

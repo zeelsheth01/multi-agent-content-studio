@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import studio.config as studio_config
 from studio.agents.core import _record_telemetry
-from studio.config import RUNS_LOG_FILE, StudioSettings
+from studio.config import StudioSettings
 from studio.graph.workflow import run_core_ideation
 from studio.metrics import load_metrics, load_runs_log
 from studio.schemas import StudioState
@@ -50,7 +51,7 @@ def test_per_agent_telemetry_and_runs_jsonl_in_mock_mode() -> None:
     assert all(item["mode"] == "mock" for item in telemetry)
     assert all(item["latency_ms"] >= 0.0 for item in telemetry)
 
-    assert RUNS_LOG_FILE.exists()
+    assert studio_config.RUNS_LOG_FILE.exists()
     logs = load_runs_log(limit=5)
     matching = [entry for entry in logs if entry.get("run_id") == out["run_id"]]
     assert len(matching) == 1
