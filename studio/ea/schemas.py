@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, computed_field, model_validator
 
 AudienceMode = Literal["business_owner", "software_architect", "both"]
 PipelineMode = Literal["mvp", "full"]
+ValidationStage = Literal["business_and_process", "architecture_layers", "full"]
 ResponsibleLayer = Literal[
     "orchestrator",
     "business_arch",
@@ -97,15 +98,84 @@ class Capability(EAElementBase):
     manual: bool = False
 
 
+class DepartmentResponsibility(BaseModel):
+    """Department and high-level responsibilities proposed by Business Architecture."""
+
+    name: str = Field(min_length=1)
+    responsibilities: str = Field(min_length=1)
+
+
+class ProcessStep(BaseModel):
+    """Structured workflow step produced by Business Process agent."""
+
+    step_id: str = Field(min_length=1)
+    label: str = Field(min_length=1)
+    actor: str = ""
+    step_type: Literal["task", "decision"] = "task"
+
+
+class ProcessTransition(BaseModel):
+    """Directed transition connecting two step IDs in a process."""
+
+    from_step_id: str = Field(min_length=1)
+    to_step_id: str = Field(min_length=1)
+    condition_label: str = ""
+
+
+class BottleneckHypothesis(BaseModel):
+    """Unverified process bottleneck hypothesis referencing specific step IDs."""
+
+    hypothesis_id: str = ""
+    step_ids: list[str] = Field(default_factory=list)
+    description: str = Field(min_length=1)
+    status_label: str = "hypothesis, needs verification"
+
+    @model_validator(mode="after")
+    def _enforce_hypothesis_label(self) -> "BottleneckHypothesis":
+        lower = self.status_label.lower()
+        if "hypothesis" not in lower or "needs verification" not in lower:
+            self.status_label = "hypothesis, needs verification"
+        return self
+
+
 class Process(EAElementBase):
     """Business workflow with steps, actors, supporting applications, and Mermaid view."""
 
     name: str = ""
     steps: list[str] = Field(default_factory=list)
     actors: list[str] = Field(default_factory=list)
+    capability_ids: list[str] = Field(default_factory=list)
     supporting_application_ids: list[str] = Field(default_factory=list)
+    structured_steps: list[ProcessStep] = Field(default_factory=list)
+    transitions: list[ProcessTransition] = Field(default_factory=list)
+    bottleneck_hypotheses: list[BottleneckHypothesis] = Field(default_factory=list)
     bottlenecks: list[str] = Field(default_factory=list)
+    raw_mermaid: str = ""
     mermaid_diagram: str = ""
+    mermaid_status_note: str = ""
+
+
+class BusinessArchitectureOutput(BaseModel):
+    """Structured output returned by `business_architecture_node`."""
+
+    departments: list[DepartmentResponsibility] = Field(default_factory=list)
+    capabilities: list[Capability] = Field(default_factory=list)
+    new_assumptions: list[Assumption] = Field(default_factory=list)
+    demo_mode_label: str = ""
+
+
+class BusinessProcessOutput(BaseModel):
+    """Structured output returned by `business_process_node`."""
+
+    processes: list[Process] = Field(default_factory=list)
+    demo_mode_label: str = ""
+
+
+class MermaidRepairOutput(BaseModel):
+    """Bounded single-retry Mermaid repair response."""
+
+    mermaid_diagram: str = ""
+    demo_mode_label: str = ""
 
 
 class Application(EAElementBase):
@@ -231,6 +301,7 @@ class ArchitectureModel(BaseModel):
     )
     style_tradeoffs: list[str] = Field(default_factory=list)
     ai_automation_opportunities: list[str] = Field(default_factory=list)
+    departments: list[DepartmentResponsibility] = Field(default_factory=list)
 
     requirements: list[Requirement] = Field(default_factory=list)
     capabilities: list[Capability] = Field(default_factory=list)
@@ -313,6 +384,7 @@ class ValidationIssue(BaseModel):
 class ValidationReport(BaseModel):
     """Aggregated output of referential integrity, Section 10 checks, and Mermaid structural checks."""
 
+    stage: ValidationStage = "full"
     passed: bool
     issues: list[ValidationIssue] = Field(default_factory=list)
     requirement_coverage: float = 0.0
@@ -379,6 +451,7 @@ class ArchitectState(TypedDict, total=False):
     agent_telemetry: list[dict[str, Any]]
 
     architecture_model: dict[str, Any]
+    pending_diagram_issues: list[dict[str, Any]]
     validation_report: dict[str, Any]
     review_result: dict[str, Any]
     exporter_output: dict[str, Any]

@@ -78,6 +78,13 @@ class StudioSettings:
     orchestrator_max_output_tokens: int = field(
         default_factory=lambda: int(os.getenv("ORCHESTRATOR_MAX_OUTPUT_TOKENS", "1024"))
     )
+    business_arch_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("BUSINESS_ARCH_MAX_OUTPUT_TOKENS", "1280"))
+    )
+    business_process_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("BUSINESS_PROCESS_MAX_OUTPUT_TOKENS", "1024"))
+    )
+    max_processes: int = field(default_factory=lambda: int(os.getenv("MAX_PROCESSES", "5")))
     thinking_level: str = field(default_factory=lambda: os.getenv("THINKING_LEVEL", "LOW").strip().upper())
     tavily_api_key: str = field(default_factory=lambda: os.getenv("TAVILY_API_KEY", "").strip())
     max_revision_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVISION_ROUNDS", "3")))

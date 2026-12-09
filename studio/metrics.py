@@ -18,6 +18,16 @@ def load_metrics() -> list[RunMetric]:
     return [RunMetric.model_validate(item) for item in raw]
 
 
+def filter_real_metrics(metrics: list[RunMetric]) -> list[RunMetric]:
+    """Return only non-MOCK live metrics, excluding demo and MOCK runs."""
+    return [m for m in metrics if not m.is_mock and m.mode not in {"demo", "MOCK"}]
+
+
+def load_real_metrics() -> list[RunMetric]:
+    """Load only non-MOCK live run metrics from disk."""
+    return filter_real_metrics(load_metrics())
+
+
 def record_run_metric(metric: RunMetric) -> None:
     """Append or update a run metric in persistent history."""
     metrics = load_metrics()

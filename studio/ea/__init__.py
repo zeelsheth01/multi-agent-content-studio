@@ -1,5 +1,6 @@
 """Enterprise Architect AI typed schemas, deterministic validators, and security baseline."""
 
+from studio.ea.diagrams import render_process_flowchart, resolve_mermaid_with_repair, sanitize_mermaid_label
 from studio.ea.schemas import (
     ArchitectState,
     ArchitectureModel,
@@ -56,6 +57,9 @@ __all__ = [
     "build_traceability_matrix",
     "compute_security_checklist_coverage",
     "load_security_checklist",
+    "render_process_flowchart",
+    "resolve_mermaid_with_repair",
+    "sanitize_mermaid_label",
     "validate_architecture_model",
     "validate_mermaid_structure",
 ]

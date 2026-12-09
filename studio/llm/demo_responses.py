@@ -661,6 +661,110 @@ def build_demo_response(role: str, user_prompt: str) -> dict[str, Any]:
             "demo_mode_label": "MOCK",
         }
 
+    if role == "ea_business_arch":
+        req_ids = re.findall(r'"id":\s*"(REQ-[A-Za-z0-9_-]+)"', user_prompt) or ["REQ-1", "REQ-2"]
+        return {
+            "departments": [
+                {"name": "Operations", "responsibilities": "Core customer fulfillment, intake, and day-to-day execution."},
+                {"name": "Engineering & IT", "responsibilities": "Platform reliability, integrations, and security operations."},
+                {"name": "Compliance & Risk", "responsibilities": "Governance, audit readiness, and vendor risk verification."},
+            ],
+            "capabilities": [
+                {
+                    "id": "CAP-1",
+                    "name": "Core Service Delivery",
+                    "owning_department": "Operations",
+                    "requirement_ids": [req_ids[0]],
+                    "manual": False,
+                },
+                {
+                    "id": "CAP-2",
+                    "name": "Access Control & Audit Governance",
+                    "owning_department": "Compliance & Risk",
+                    "requirement_ids": req_ids[1:] if len(req_ids) > 1 else [req_ids[0]],
+                    "manual": False,
+                },
+            ],
+            "new_assumptions": [
+                {
+                    "id": "ASM-BA-1",
+                    "text": "Operations team uses a shared ticketing queue during business hours.",
+                    "rationale": "Proposed operating boundary not explicitly confirmed in the brief.",
+                    "confirmed_by_user": False,
+                    "labeled_in_output": True,
+                    "output_label": "[UNCONFIRMED]",
+                }
+            ],
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_business_process":
+        cap_ids = re.findall(r'"id":\s*"(CAP-[A-Za-z0-9_-]+)"', user_prompt) or ["CAP-1", "CAP-2"]
+        processes = [
+            {
+                "id": "PROC-1",
+                "name": 'Primary Customer "Intake & Fulfillment" (Core)',
+                "capability_ids": [cap_ids[0]],
+                "structured_steps": [
+                    {
+                        "step_id": "S1",
+                        "label": 'Receive "Request" [Online]\n(Portal)',
+                        "actor": "Operations",
+                        "step_type": "task",
+                    },
+                    {
+                        "step_id": "S2",
+                        "label": "Inventory / Policy Check?",
+                        "actor": "Operations",
+                        "step_type": "decision",
+                    },
+                    {
+                        "step_id": "S3",
+                        "label": "Complete Fulfillment & Notify",
+                        "actor": "Operations",
+                        "step_type": "task",
+                    },
+                ],
+                "transitions": [
+                    {"from_step_id": "S1", "to_step_id": "S2", "condition_label": ""},
+                    {"from_step_id": "S2", "to_step_id": "S3", "condition_label": "Approved"},
+                ],
+                "bottleneck_hypotheses": [
+                    {
+                        "hypothesis_id": "BH-1",
+                        "step_ids": ["S2"],
+                        "description": "Manual verification at S2 may add queue delay during peak volume.",
+                        "status_label": "hypothesis, needs verification",
+                    }
+                ],
+            },
+            {
+                "id": "PROC-2",
+                "name": "Compliance & Audit Exception Handling",
+                "capability_ids": [cap_ids[-1]],
+                "structured_steps": [
+                    {"step_id": "A1", "label": "Flag Sensitive Action", "actor": "Compliance & Risk", "step_type": "task"},
+                    {"step_id": "A2", "label": "Log & Review Audit Event", "actor": "Compliance & Risk", "step_type": "task"},
+                ],
+                "transitions": [{"from_step_id": "A1", "to_step_id": "A2", "condition_label": ""}],
+                "bottleneck_hypotheses": [
+                    {
+                        "hypothesis_id": "BH-2",
+                        "step_ids": ["A2"],
+                        "description": "Batch audit log reviews at A2 could delay anomaly detection.",
+                        "status_label": "hypothesis, needs verification",
+                    }
+                ],
+            },
+        ]
+        return {"processes": processes, "demo_mode_label": "MOCK"}
+
+    if role == "ea_mermaid_repair":
+        return {
+            "mermaid_diagram": 'flowchart TD\n  S1["Repaired Step"] --> S2["Completed"]',
+            "demo_mode_label": "MOCK",
+        }
+
     return {"note": f"Demo fallback for {role}"}
 
 

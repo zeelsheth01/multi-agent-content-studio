@@ -19,7 +19,12 @@ from studio.agents.core import (
     writer_node,
 )
 from studio.config import StudioSettings
-from studio.ea.agents import orchestrator_node
+from studio.ea.agents import (
+    business_architecture_node,
+    business_process_node,
+    orchestrator_node,
+    validate_business_process_node,
+)
 from studio.ea.schemas import ArchitectState, ArchitectureModel, AudienceMode, PipelineMode
 from studio.ea.templates import IndustryId
 from studio.llm.client import StudioLLMClient
@@ -303,21 +308,107 @@ def create_ea_initial_state(
         score_history=[],
         agent_logs=[],
         agent_telemetry=[],
+        pending_diagram_issues=[],
         ready_for_export=False,
     )
 
 
+def _persist_ea_run_telemetry(final_state: ArchitectState, settings: StudioSettings, elapsed: float) -> None:
+    """Persist EA run metrics & audit log with explicit `MOCK` tagging when demo mode is active."""
+    report = final_state.get("validation_report") or {}
+    scores = final_state.get("score_history") or [0]
+    tokens = int(final_state.get("tokens_used", 0))
+    raw_telemetry = final_state.get("agent_telemetry") or []
+    telemetry_items = [AgentCallTelemetry.model_validate(item) for item in raw_telemetry]
+    is_mock = settings.use_demo_mode()
+    if telemetry_items:
+        est_cost = round(sum(item.estimated_cost_usd for item in telemetry_items), 6)
+    else:
+        est_cost = settings.estimate_cost_usd("mock" if is_mock else settings.gemini_model, tokens)
+
+    mode_label: Literal["MOCK", "gemini"] = "MOCK" if is_mock else "gemini"
+    metric = RunMetric(
+        run_id=final_state["run_id"],
+        pack_id=final_state.get("industry_id", "ecommerce"),
+        profile_id=final_state.get("profile_id", "apex_ecommerce"),
+        brief=final_state.get("brief", ""),
+        mode=mode_label,
+        is_mock=is_mock,
+        revision_rounds=int(final_state.get("validation_round", 0)),
+        initial_score=int(scores[0]),
+        final_score=int(scores[-1]),
+        traceable_fact_ratio=float(report.get("requirement_coverage", 0.0)),
+        estimated_tokens=tokens,
+        estimated_cost_usd=est_cost,
+        duration_seconds=round(elapsed, 2),
+        human_approved=False,
+        agent_telemetry=telemetry_items,
+    )
+    record_run_metric(metric)
+    append_run_log(
+        {
+            "run_id": metric.run_id,
+            "timestamp": metric.timestamp,
+            "mode": mode_label,
+            "is_mock": is_mock,
+            "industry_id": metric.pack_id,
+            "profile_id": metric.profile_id,
+            "checkpoint_stage": final_state.get("checkpoint_stage", ""),
+            "requirement_coverage": metric.traceable_fact_ratio,
+            "total_tokens": metric.estimated_tokens,
+            "total_cost_usd": metric.estimated_cost_usd,
+            "duration_seconds": metric.duration_seconds,
+            "agents": [item.model_dump() for item in telemetry_items],
+        }
+    )
+    append_audit_entry(
+        AuditEntry(
+            run_id=final_state["run_id"],
+            pack_id=metric.pack_id,
+            profile_id=metric.profile_id,
+            actor="ea_graph",
+            action="ea_business_process_stage_finished",
+            details=(
+                f"Stage={final_state.get('checkpoint_stage', '')}, "
+                f"req_coverage={metric.traceable_fact_ratio:.0%}"
+            ),
+            mode=mode_label,
+        )
+    )
+
+
 def build_ea_graph(settings: StudioSettings):
-    """Compile the EA LangGraph workflow (Milestone 2: Orchestrator -> Checkpoint 1)."""
+    """Compile the EA LangGraph workflow (Orchestrator -> Checkpoint 1 -> Business Arch -> Process -> Validators)."""
     llm = StudioLLMClient(settings)
     graph = StateGraph(ArchitectState)
     graph.add_node("orchestrator", lambda s: orchestrator_node(s, llm, settings))
+    graph.add_node("business_architecture", lambda s: business_architecture_node(s, llm, settings))
+    graph.add_node("business_process", lambda s: business_process_node(s, llm, settings))
+    graph.add_node("validate_business_process", validate_business_process_node)
 
-    def after_orchestrator_router(state: ArchitectState) -> Literal["__end__"]:
-        return "__end__"
+    def ea_entry_router(state: ArchitectState) -> Literal["orchestrator", "business_architecture"]:
+        if state.get("checkpoint_stage") == "assumptions_resolved":
+            return "business_architecture"
+        return "orchestrator"
 
-    graph.add_edge(START, "orchestrator")
-    graph.add_conditional_edges("orchestrator", after_orchestrator_router, {"__end__": END})
+    def after_orchestrator_router(state: ArchitectState) -> Literal["business_architecture", "__end__"]:
+        if state.get("checkpoint_stage") == "awaiting_assumptions_approval":
+            return "__end__"
+        return "business_architecture"
+
+    graph.add_conditional_edges(
+        START,
+        ea_entry_router,
+        {"orchestrator": "orchestrator", "business_architecture": "business_architecture"},
+    )
+    graph.add_conditional_edges(
+        "orchestrator",
+        after_orchestrator_router,
+        {"business_architecture": "business_architecture", "__end__": END},
+    )
+    graph.add_edge("business_architecture", "business_process")
+    graph.add_edge("business_process", "validate_business_process")
+    graph.add_edge("validate_business_process", END)
     return graph.compile()
 
 
@@ -332,7 +423,8 @@ def run_ea_orchestration(
     require_human_checkpoints: bool = True,
     on_node_update: Callable[[str, ArchitectState], None] | None = None,
 ) -> ArchitectState:
-    """Run EA Orchestrator and pause at `awaiting_assumptions_approval` when checkpoints enabled."""
+    """Run EA Orchestrator (pauses at `awaiting_assumptions_approval`, or continues to `layers_pending`)."""
+    t0 = time.perf_counter()
     app = build_ea_graph(settings)
     init_state = create_ea_initial_state(
         brief=brief,
@@ -343,7 +435,10 @@ def run_ea_orchestration(
         pipeline_mode=pipeline_mode,
         require_human_checkpoints=require_human_checkpoints,
     )
-    return _execute_graph(app, init_state, on_node_update=on_node_update)  # type: ignore[arg-type, return-value]
+    out: ArchitectState = _execute_graph(app, init_state, on_node_update=on_node_update)  # type: ignore[arg-type, assignment]
+    if out.get("checkpoint_stage") != "awaiting_assumptions_approval":
+        _persist_ea_run_telemetry(out, settings, time.perf_counter() - t0)
+    return out
 
 
 def resume_ea_after_assumptions(
@@ -353,6 +448,7 @@ def resume_ea_after_assumptions(
     confirmed_assumption_ids: list[str] | None = None,
     edited_assumptions: dict[str, str] | None = None,
     rejected_assumption_ids: list[str] | None = None,
+    settings: StudioSettings | None = None,
 ) -> ArchitectState:
     """Apply Checkpoint 1 human answers and assumption confirmations/edits/rejections, logging to audit trail."""
     resumed: ArchitectState = dict(state)  # type: ignore[assignment]
@@ -400,6 +496,11 @@ def resume_ea_after_assumptions(
         f"{len(rejected_set)} rejected."
     )
 
+    is_mock = (
+        settings.use_demo_mode()
+        if settings is not None
+        else (resumed.get("orchestrator_plan") or {}).get("demo_mode_label") == "MOCK"
+    )
     append_audit_entry(
         AuditEntry(
             run_id=resumed.get("run_id", "ea_run"),
@@ -411,6 +512,7 @@ def resume_ea_after_assumptions(
                 f"Confirmed={sorted(confirmed_set)}, Edited={sorted(edited_map)}, "
                 f"Rejected={sorted(rejected_set)}, OpenQuestions={len(open_questions)}"
             ),
+            mode="MOCK" if is_mock else "gemini",
         )
     )
 
@@ -422,3 +524,20 @@ def resume_ea_after_assumptions(
     resumed["checkpoint_stage"] = "assumptions_resolved"
     resumed["agent_logs"] = logs
     return resumed
+
+
+def run_ea_business_and_process(
+    state: ArchitectState,
+    *,
+    settings: StudioSettings,
+    on_node_update: Callable[[str, ArchitectState], None] | None = None,
+) -> ArchitectState:
+    """Resume EA graph from Checkpoint 1 through Business Arch, Business Process, and stage validators."""
+    t0 = time.perf_counter()
+    resumed: ArchitectState = dict(state)  # type: ignore[assignment]
+    if resumed.get("checkpoint_stage") != "assumptions_resolved":
+        resumed = resume_ea_after_assumptions(resumed, settings=settings)
+    app = build_ea_graph(settings)
+    out: ArchitectState = _execute_graph(app, resumed, on_node_update=on_node_update)  # type: ignore[arg-type, assignment]
+    _persist_ea_run_telemetry(out, settings, time.perf_counter() - t0)
+    return out

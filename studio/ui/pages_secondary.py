@@ -7,7 +7,7 @@ import streamlit as st
 
 from studio.config import BASE_DIR, StudioSettings
 from studio.llm.client import StudioLLMClient
-from studio.metrics import load_audit_log, load_metrics, update_human_feedback
+from studio.metrics import filter_real_metrics, load_audit_log, load_metrics, update_human_feedback
 from studio.packs.profiles import save_profile
 from studio.rag.store import ProfileRAGStore
 from studio.schemas import BrandProfile, PackConfig
@@ -93,37 +93,72 @@ def render_metrics_and_audit_page() -> None:
     """Render Metrics & Audit view: run history, per-agent cost/latency chart, and eval results."""
     st.markdown('<div class="ac-panel-header">Metrics & Compliance Audit</div>', unsafe_allow_html=True)
     metrics = load_metrics()
+    real_metrics = filter_real_metrics(metrics)
     if metrics:
         df = pd.DataFrame([m.model_dump() for m in metrics])
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric("Total Runs", len(df))
-        k2.metric("Avg Reviewer Score", f"{df['final_score'].mean():.1f}/10")
-        k3.metric("Avg Fact Traceability", f"{df['traceable_fact_ratio'].mean():.0%}")
-        k4.metric("Avg Cost / Run", f"${df['estimated_cost_usd'].mean():.5f}")
+        real_df = pd.DataFrame([m.model_dump() for m in real_metrics]) if real_metrics else pd.DataFrame()
+        mock_mask = df["is_mock"].fillna(False) | df["mode"].isin(["demo", "MOCK"])
+        mock_df = df[mock_mask].copy()
 
-        st.markdown("**Run History**")
-        disp = df.copy()
-        disp["mode"] = disp["mode"].replace({"demo": "MOCK (offline)"})
-        st.dataframe(
-            disp[
-                [
-                    "run_id",
-                    "pack_id",
-                    "profile_id",
-                    "mode",
-                    "revision_rounds",
-                    "initial_score",
-                    "final_score",
-                    "traceable_fact_ratio",
-                    "estimated_tokens",
-                    "estimated_cost_usd",
-                    "human_rating",
-                    "human_approved",
-                ]
-            ],
-            hide_index=True,
-            use_container_width=True,
-        )
+        k1, k2, k3, k4 = st.columns(4)
+        if not real_df.empty:
+            k1.metric("Live Runs (excl. MOCK)", len(real_df))
+            k2.metric("Avg Reviewer Score", f"{real_df['final_score'].mean():.1f}/10")
+            k3.metric("Avg Coverage / Traceability", f"{real_df['traceable_fact_ratio'].mean():.0%}")
+            k4.metric("Avg Cost / Run", f"${real_df['estimated_cost_usd'].mean():.5f}")
+        else:
+            k1.metric("Live Runs (excl. MOCK)", 0)
+            k2.metric("Avg Reviewer Score", "N/A")
+            k3.metric("Avg Coverage / Traceability", "N/A")
+            k4.metric("Avg Cost / Run", "$0.00000")
+            st.info("Offline MOCK / demo runs are excluded from real KPIs and live results tables.")
+
+        if not real_df.empty:
+            st.markdown("**Live Run History**")
+            st.dataframe(
+                real_df[
+                    [
+                        "run_id",
+                        "pack_id",
+                        "profile_id",
+                        "mode",
+                        "revision_rounds",
+                        "initial_score",
+                        "final_score",
+                        "traceable_fact_ratio",
+                        "estimated_tokens",
+                        "estimated_cost_usd",
+                        "human_rating",
+                        "human_approved",
+                    ]
+                ],
+                hide_index=True,
+                use_container_width=True,
+            )
+
+        if not mock_df.empty:
+            mock_df["mode"] = "MOCK (offline)"
+            with st.expander(f"Offline MOCK Runs ({len(mock_df)}) — Excluded from Real Metrics", expanded=real_df.empty):
+                st.dataframe(
+                    mock_df[
+                        [
+                            "run_id",
+                            "pack_id",
+                            "profile_id",
+                            "mode",
+                            "revision_rounds",
+                            "initial_score",
+                            "final_score",
+                            "traceable_fact_ratio",
+                            "estimated_tokens",
+                            "estimated_cost_usd",
+                            "human_rating",
+                            "human_approved",
+                        ]
+                    ],
+                    hide_index=True,
+                    use_container_width=True,
+                )
 
         # Per-agent cost & latency chart
         tel_rows = [t.model_dump() for m in metrics for t in m.agent_telemetry]
