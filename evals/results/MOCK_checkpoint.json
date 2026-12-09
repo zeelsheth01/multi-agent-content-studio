@@ -22,7 +22,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1254
+      "latency_s": 0.37
     },
     {
       "brief_id": "cr_01_en",
@@ -46,7 +46,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1555
+      "latency_s": 0.3664
     },
     {
       "brief_id": "cr_02_hinglish",
@@ -70,7 +70,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1188
+      "latency_s": 0.4623
     },
     {
       "brief_id": "cr_02_hinglish",
@@ -94,7 +94,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.2148
+      "latency_s": 0.4509
     },
     {
       "brief_id": "cr_03_guj",
@@ -118,7 +118,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1489
+      "latency_s": 0.342
     },
     {
       "brief_id": "cr_03_guj",
@@ -142,7 +142,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1326
+      "latency_s": 0.4137
     },
     {
       "brief_id": "cr_04_en",
@@ -166,7 +166,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1396
+      "latency_s": 0.381
     },
     {
       "brief_id": "cr_04_en",
@@ -190,7 +190,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1653
+      "latency_s": 0.3923
     },
     {
       "brief_id": "sb_01_en",
@@ -214,7 +214,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1257
+      "latency_s": 0.3607
     },
     {
       "brief_id": "sb_01_en",
@@ -238,7 +238,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1329
+      "latency_s": 0.3409
     },
     {
       "brief_id": "sb_02_hinglish",
@@ -262,7 +262,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1467
+      "latency_s": 0.3532
     },
     {
       "brief_id": "sb_02_hinglish",
@@ -286,7 +286,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1525
+      "latency_s": 0.3788
     },
     {
       "brief_id": "sb_03_guj",
@@ -310,7 +310,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.127
+      "latency_s": 0.329
     },
     {
       "brief_id": "sb_03_guj",
@@ -334,7 +334,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1178
+      "latency_s": 0.364
     },
     {
       "brief_id": "sb_04_en",
@@ -358,7 +358,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1117
+      "latency_s": 0.3776
     },
     {
       "brief_id": "sb_04_en",
@@ -382,7 +382,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1233
+      "latency_s": 0.4872
     },
     {
       "brief_id": "ed_01_en",
@@ -406,7 +406,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.118
+      "latency_s": 0.3312
     },
     {
       "brief_id": "ed_01_en",
@@ -430,7 +430,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1258
+      "latency_s": 0.3081
     },
     {
       "brief_id": "ed_02_hinglish",
@@ -454,7 +454,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.2294
+      "latency_s": 0.1533
     },
     {
       "brief_id": "ed_02_hinglish",
@@ -478,7 +478,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1432
+      "latency_s": 0.1682
     },
     {
       "brief_id": "ed_03_en",
@@ -502,7 +502,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1612
+      "latency_s": 0.1872
     },
     {
       "brief_id": "ed_03_en",
@@ -526,7 +526,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1281
+      "latency_s": 0.2541
     },
     {
       "brief_id": "ed_04_en",
@@ -550,7 +550,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1764
+      "latency_s": 0.2936
     },
     {
       "brief_id": "ed_04_en",
@@ -574,7 +574,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1899
+      "latency_s": 0.3112
     },
     {
       "brief_id": "re_01_en",
@@ -598,7 +598,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1624
+      "latency_s": 0.2183
     },
     {
       "brief_id": "re_01_en",
@@ -622,7 +622,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1573
+      "latency_s": 0.2306
     },
     {
       "brief_id": "re_02_hinglish",
@@ -646,7 +646,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1293
+      "latency_s": 0.195
     },
     {
       "brief_id": "re_02_hinglish",
@@ -670,7 +670,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1267
+      "latency_s": 0.2798
     },
     {
       "brief_id": "re_03_en",
@@ -694,7 +694,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1523
+      "latency_s": 0.1947
     },
     {
       "brief_id": "re_03_en",
@@ -718,7 +718,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1496
+      "latency_s": 0.1981
     },
     {
       "brief_id": "re_04_en",
@@ -742,223 +742,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1306
-    },
-    {
-      "brief_id": "re_04_en",
-      "pack_id": "real_estate",
-      "profile_id": "skyline_ahmedabad_realty",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1351
-    },
-    {
-      "brief_id": "ag_01_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_fintech",
-      "language": "English",
-      "config": "single_pass",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 7,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 5950,
-      "cost_usd": 0.0,
-      "latency_s": 0.1915
-    },
-    {
-      "brief_id": "ag_01_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_fintech",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1868
-    },
-    {
-      "brief_id": "ag_02_hinglish",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_skincare",
-      "language": "Hinglish",
-      "config": "single_pass",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 7,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 5950,
-      "cost_usd": 0.0,
-      "latency_s": 0.1344
-    },
-    {
-      "brief_id": "ag_02_hinglish",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_skincare",
-      "language": "Hinglish",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1233
-    },
-    {
-      "brief_id": "ag_03_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_fintech",
-      "language": "English",
-      "config": "single_pass",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 7,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 5950,
-      "cost_usd": 0.0,
-      "latency_s": 0.1541
-    },
-    {
-      "brief_id": "ag_03_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_fintech",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1678
-    },
-    {
-      "brief_id": "ag_04_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_skincare",
-      "language": "English",
-      "config": "single_pass",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 7,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 5950,
-      "cost_usd": 0.0,
-      "latency_s": 0.2097
-    },
-    {
-      "brief_id": "ag_04_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_skincare",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1835
+      "latency_s": 0.2173
     }
   ],
   "blind_artifacts": [
@@ -984,7 +768,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1254,
+      "latency_s": 0.37,
       "edited_title": "Aarav Tech & Lifestyle (Ahmedabad): Plan a 10-minute YouTube review and 5 Reels comparing budget",
       "edited_body": "### [00:00 - 00:25] Hook\nSeedhi baat: every phone launch under Rs 20,000 claims to be a 'flagship killer.' So instead of reading box specs in an AC room, we tested what actually matters to 18-30 buyers.\n\n### [00:25 - 02:30] What the Data Actually Shows (Verified)\nAccording to buyer surveys [F2], 68% of young Indian buyers care far more about real battery backup and having a charger in the box than marketing megapixel numbers. Most competitive phones in this tier now pack 5500mAh-6000mAh silicon-carbon batteries with 45W-80W charging [F1].\n\n### [02:30 - 06:00] Camera & Everyday Reality Check\nDon't fall for big megapixel stickers alone\u2014Optical Image Stabilization (OIS) makes a far bigger difference for night shots and steady Reels than software pixel binning [F3].\n\n### [06:00 - 08:30] Final Verdict: Paisa Vasool vs Skip\nBuy for battery endurance, clean UI, and OIS. Skip if a brand drops the charger from the box or locks you into bloatware.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1035,7 +819,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1555,
+      "latency_s": 0.3664,
       "edited_title": "Aarav Tech & Lifestyle (Ahmedabad): Plan a 10-minute YouTube review and 5 Reels comparing budget",
       "edited_body": "### [00:00 - 00:25] Hook\nSeedhi baat: every phone launch under Rs 20,000 claims to be a 'flagship killer.' So instead of reading box specs in an AC room, we tested what actually matters to 18-30 buyers.\n\n### [00:25 - 02:30] What the Data Actually Shows (Verified)\nAccording to buyer surveys [F2], 68% of young Indian buyers care far more about real battery backup and having a charger in the box than marketing megapixel numbers. Most competitive phones in this tier now pack 5500mAh-6000mAh silicon-carbon batteries with 45W-80W charging [F1].\n\n### [02:30 - 06:00] Camera & Everyday Reality Check\nDon't fall for big megapixel stickers alone\u2014Optical Image Stabilization (OIS) makes a far bigger difference for night shots and steady Reels than software pixel binning [F3].\n\n### [06:00 - 08:30] Final Verdict: Paisa Vasool vs Skip\nBuy for battery endurance, clean UI, and OIS. Skip if a brand drops the charger from the box or locks you into bloatware.\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1086,7 +870,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1188,
+      "latency_s": 0.4623,
       "edited_title": "Aarav Tech & Lifestyle (Ahmedabad): Bhai log ke liye ek honest Hinglish video script banao: 2026",
       "edited_body": "### [00:00 - 00:25] Hook\nSeedhi baat: every phone launch under Rs 20,000 claims to be a 'flagship killer.' So instead of reading box specs in an AC room, we tested what actually matters to 18-30 buyers.\n\n### [00:25 - 02:30] What the Data Actually Shows (Verified)\nAccording to buyer surveys [F2], 68% of young Indian buyers care far more about real battery backup and having a charger in the box than marketing megapixel numbers. Most competitive phones in this tier now pack 5500mAh-6000mAh silicon-carbon batteries with 45W-80W charging [F1].\n\n### [02:30 - 06:00] Camera & Everyday Reality Check\nDon't fall for big megapixel stickers alone\u2014Optical Image Stabilization (OIS) makes a far bigger difference for night shots and steady Reels than software pixel binning [F3].\n\n### [06:00 - 08:30] Final Verdict: Paisa Vasool vs Skip\nBuy for battery endurance, clean UI, and OIS. Skip if a brand drops the charger from the box or locks you into bloatware.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1137,7 +921,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.2148,
+      "latency_s": 0.4509,
       "edited_title": "Aarav Tech & Lifestyle (Ahmedabad): Bhai log ke liye ek honest Hinglish video script banao: 2026",
       "edited_body": "### [00:00 - 00:25] Hook\nSeedhi baat: every phone launch under Rs 20,000 claims to be a 'flagship killer.' So instead of reading box specs in an AC room, we tested what actually matters to 18-30 buyers.\n\n### [00:25 - 02:30] What the Data Actually Shows (Verified)\nAccording to buyer surveys [F2], 68% of young Indian buyers care far more about real battery backup and having a charger in the box than marketing megapixel numbers. Most competitive phones in this tier now pack 5500mAh-6000mAh silicon-carbon batteries with 45W-80W charging [F1].\n\n### [02:30 - 06:00] Camera & Everyday Reality Check\nDon't fall for big megapixel stickers alone\u2014Optical Image Stabilization (OIS) makes a far bigger difference for night shots and steady Reels than software pixel binning [F3].\n\n### [06:00 - 08:30] Final Verdict: Paisa Vasool vs Skip\nBuy for battery endurance, clean UI, and OIS. Skip if a brand drops the charger from the box or locks you into bloatware.\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1188,7 +972,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1489,
+      "latency_s": 0.342,
       "edited_title": "Aarav Tech & Lifestyle (Ahmedabad): \u0a85\u0aae\u0aa6\u0abe\u0ab5\u0abe\u0aa6\u0aa8\u0abe \u0aa6\u0ab0\u0acd\u0ab6\u0a95\u0acb \u0aae\u0abe\u0a9f\u0ac7 20,000 \u0ab0\u0ac2\u0aaa\u0abf\u0aaf\u0abe\u0aa5\u0ac0 \u0a93\u0a9b\u0abe \u0aac\u0a9c\u0ac7\u0a9f\u0aae\u0abe\u0a82 \u0aac\u0ac7\u0ab8\u0acd\u0a9f 5G \u0aab",
       "edited_body": "### [00:00 - 00:25] Hook\nSeedhi baat: every phone launch under Rs 20,000 claims to be a 'flagship killer.' So instead of reading box specs in an AC room, we tested what actually matters to 18-30 buyers.\n\n### [00:25 - 02:30] What the Data Actually Shows (Verified)\nAccording to buyer surveys [F2], 68% of young Indian buyers care far more about real battery backup and having a charger in the box than marketing megapixel numbers. Most competitive phones in this tier now pack 5500mAh-6000mAh silicon-carbon batteries with 45W-80W charging [F1].\n\n### [02:30 - 06:00] Camera & Everyday Reality Check\nDon't fall for big megapixel stickers alone\u2014Optical Image Stabilization (OIS) makes a far bigger difference for night shots and steady Reels than software pixel binning [F3].\n\n### [06:00 - 08:30] Final Verdict: Paisa Vasool vs Skip\nBuy for battery endurance, clean UI, and OIS. Skip if a brand drops the charger from the box or locks you into bloatware.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1239,7 +1023,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1326,
+      "latency_s": 0.4137,
       "edited_title": "Aarav Tech & Lifestyle (Ahmedabad): \u0a85\u0aae\u0aa6\u0abe\u0ab5\u0abe\u0aa6\u0aa8\u0abe \u0aa6\u0ab0\u0acd\u0ab6\u0a95\u0acb \u0aae\u0abe\u0a9f\u0ac7 20,000 \u0ab0\u0ac2\u0aaa\u0abf\u0aaf\u0abe\u0aa5\u0ac0 \u0a93\u0a9b\u0abe \u0aac\u0a9c\u0ac7\u0a9f\u0aae\u0abe\u0a82 \u0aac\u0ac7\u0ab8\u0acd\u0a9f 5G \u0aab",
       "edited_body": "### [00:00 - 00:25] Hook\nSeedhi baat: every phone launch under Rs 20,000 claims to be a 'flagship killer.' So instead of reading box specs in an AC room, we tested what actually matters to 18-30 buyers.\n\n### [00:25 - 02:30] What the Data Actually Shows (Verified)\nAccording to buyer surveys [F2], 68% of young Indian buyers care far more about real battery backup and having a charger in the box than marketing megapixel numbers. Most competitive phones in this tier now pack 5500mAh-6000mAh silicon-carbon batteries with 45W-80W charging [F1].\n\n### [02:30 - 06:00] Camera & Everyday Reality Check\nDon't fall for big megapixel stickers alone\u2014Optical Image Stabilization (OIS) makes a far bigger difference for night shots and steady Reels than software pixel binning [F3].\n\n### [06:00 - 08:30] Final Verdict: Paisa Vasool vs Skip\nBuy for battery endurance, clean UI, and OIS. Skip if a brand drops the charger from the box or locks you into bloatware.\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1290,7 +1074,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1396,
+      "latency_s": 0.381,
       "edited_title": "Aarav Tech & Lifestyle (Ahmedabad): Create a Sunday tech newsletter and X thread breaking down w",
       "edited_body": "### [00:00 - 00:25] Hook\nSeedhi baat: every phone launch under Rs 20,000 claims to be a 'flagship killer.' So instead of reading box specs in an AC room, we tested what actually matters to 18-30 buyers.\n\n### [00:25 - 02:30] What the Data Actually Shows (Verified)\nAccording to buyer surveys [F2], 68% of young Indian buyers care far more about real battery backup and having a charger in the box than marketing megapixel numbers. Most competitive phones in this tier now pack 5500mAh-6000mAh silicon-carbon batteries with 45W-80W charging [F1].\n\n### [02:30 - 06:00] Camera & Everyday Reality Check\nDon't fall for big megapixel stickers alone\u2014Optical Image Stabilization (OIS) makes a far bigger difference for night shots and steady Reels than software pixel binning [F3].\n\n### [06:00 - 08:30] Final Verdict: Paisa Vasool vs Skip\nBuy for battery endurance, clean UI, and OIS. Skip if a brand drops the charger from the box or locks you into bloatware.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1341,7 +1125,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1653,
+      "latency_s": 0.3923,
       "edited_title": "Aarav Tech & Lifestyle (Ahmedabad): Create a Sunday tech newsletter and X thread breaking down w",
       "edited_body": "### [00:00 - 00:25] Hook\nSeedhi baat: every phone launch under Rs 20,000 claims to be a 'flagship killer.' So instead of reading box specs in an AC room, we tested what actually matters to 18-30 buyers.\n\n### [00:25 - 02:30] What the Data Actually Shows (Verified)\nAccording to buyer surveys [F2], 68% of young Indian buyers care far more about real battery backup and having a charger in the box than marketing megapixel numbers. Most competitive phones in this tier now pack 5500mAh-6000mAh silicon-carbon batteries with 45W-80W charging [F1].\n\n### [02:30 - 06:00] Camera & Everyday Reality Check\nDon't fall for big megapixel stickers alone\u2014Optical Image Stabilization (OIS) makes a far bigger difference for night shots and steady Reels than software pixel binning [F3].\n\n### [06:00 - 08:30] Final Verdict: Paisa Vasool vs Skip\nBuy for battery endurance, clean UI, and OIS. Skip if a brand drops the charger from the box or locks you into bloatware.\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1392,7 +1176,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1257,
+      "latency_s": 0.3607,
       "edited_title": "Rangoli Textile House (Surat): Launch our Navratri and Diwali handloom silk saree collectio",
       "edited_body": "## Rangoli Textile House (Surat) \u2014 Featured Package\n\n**Brief:** Launch our Navratri and Diwali handloom silk saree collection with Instagram posts, WhatsApp broadcast, and Google Business update.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1436,7 +1220,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1329,
+      "latency_s": 0.3409,
       "edited_title": "Rangoli Textile House (Surat): Launch our Navratri and Diwali handloom silk saree collectio",
       "edited_body": "## Rangoli Textile House (Surat) \u2014 Featured Package\n\n**Brief:** Launch our Navratri and Diwali handloom silk saree collection with Instagram posts, WhatsApp broadcast, and Google Business update.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1480,7 +1264,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1467,
+      "latency_s": 0.3532,
       "edited_title": "Rangoli Textile House (Surat): Surat shop ke Diwali festive sale ke liye ek warm Hinglish I",
       "edited_body": "## Rangoli Textile House (Surat) \u2014 Featured Package\n\n**Brief:** Surat shop ke Diwali festive sale ke liye ek warm Hinglish Instagram reel script aur WhatsApp promo message likho, 15% combo offer ke saath.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1524,7 +1308,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1525,
+      "latency_s": 0.3788,
       "edited_title": "Rangoli Textile House (Surat): Surat shop ke Diwali festive sale ke liye ek warm Hinglish I",
       "edited_body": "## Rangoli Textile House (Surat) \u2014 Featured Package\n\n**Brief:** Surat shop ke Diwali festive sale ke liye ek warm Hinglish Instagram reel script aur WhatsApp promo message likho, 15% combo offer ke saath.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1568,7 +1352,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.127,
+      "latency_s": 0.329,
       "edited_title": "Rangoli Textile House (Surat): \u0ab8\u0ac1\u0ab0\u0aa4\u0aa8\u0ac0 \u0aa6\u0ac1\u0a95\u0abe\u0aa8 \u0aae\u0abe\u0a9f\u0ac7 \u0aa8\u0ab5\u0ab0\u0abe\u0aa4\u0acd\u0ab0\u0ac0 \u0a85\u0aa8\u0ac7 \u0a89\u0aa4\u0acd\u0aa4\u0ab0\u0abe\u0aaf\u0aa3 \u0ab8\u0acd\u0aaa\u0ac7\u0ab6\u0abf\u0aaf\u0ab2 \u0aac\u0abe\u0a82\u0aa7\u0aa3\u0ac0 \u0aa6\u0ac1\u0aaa\u0a9f",
       "edited_body": "## Rangoli Textile House (Surat) \u2014 Featured Package\n\n**Brief:** \u0ab8\u0ac1\u0ab0\u0aa4\u0aa8\u0ac0 \u0aa6\u0ac1\u0a95\u0abe\u0aa8 \u0aae\u0abe\u0a9f\u0ac7 \u0aa8\u0ab5\u0ab0\u0abe\u0aa4\u0acd\u0ab0\u0ac0 \u0a85\u0aa8\u0ac7 \u0a89\u0aa4\u0acd\u0aa4\u0ab0\u0abe\u0aaf\u0aa3 \u0ab8\u0acd\u0aaa\u0ac7\u0ab6\u0abf\u0aaf\u0ab2 \u0aac\u0abe\u0a82\u0aa7\u0aa3\u0ac0 \u0aa6\u0ac1\u0aaa\u0a9f\u0acd\u0a9f\u0abe \u0a85\u0aa8\u0ac7 \u0ab8\u0abf\u0ab2\u0acd\u0a95 \u0ab8\u0abe\u0aa1\u0ac0\u0aa8\u0ac0 \u0a97\u0ac1\u0a9c\u0ab0\u0abe\u0aa4\u0ac0 \u0ab5\u0acb\u0a9f\u0acd\u0ab8\u0a8f\u0aaa \u0a93\u0aab\u0ab0 \u0aaa\u0acb\u0ab8\u0acd\u0a9f \u0aac\u0aa8\u0abe\u0ab5\u0acb.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1612,7 +1396,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1178,
+      "latency_s": 0.364,
       "edited_title": "Rangoli Textile House (Surat): \u0ab8\u0ac1\u0ab0\u0aa4\u0aa8\u0ac0 \u0aa6\u0ac1\u0a95\u0abe\u0aa8 \u0aae\u0abe\u0a9f\u0ac7 \u0aa8\u0ab5\u0ab0\u0abe\u0aa4\u0acd\u0ab0\u0ac0 \u0a85\u0aa8\u0ac7 \u0a89\u0aa4\u0acd\u0aa4\u0ab0\u0abe\u0aaf\u0aa3 \u0ab8\u0acd\u0aaa\u0ac7\u0ab6\u0abf\u0aaf\u0ab2 \u0aac\u0abe\u0a82\u0aa7\u0aa3\u0ac0 \u0aa6\u0ac1\u0aaa\u0a9f",
       "edited_body": "## Rangoli Textile House (Surat) \u2014 Featured Package\n\n**Brief:** \u0ab8\u0ac1\u0ab0\u0aa4\u0aa8\u0ac0 \u0aa6\u0ac1\u0a95\u0abe\u0aa8 \u0aae\u0abe\u0a9f\u0ac7 \u0aa8\u0ab5\u0ab0\u0abe\u0aa4\u0acd\u0ab0\u0ac0 \u0a85\u0aa8\u0ac7 \u0a89\u0aa4\u0acd\u0aa4\u0ab0\u0abe\u0aaf\u0aa3 \u0ab8\u0acd\u0aaa\u0ac7\u0ab6\u0abf\u0aaf\u0ab2 \u0aac\u0abe\u0a82\u0aa7\u0aa3\u0ac0 \u0aa6\u0ac1\u0aaa\u0a9f\u0acd\u0a9f\u0abe \u0a85\u0aa8\u0ac7 \u0ab8\u0abf\u0ab2\u0acd\u0a95 \u0ab8\u0abe\u0aa1\u0ac0\u0aa8\u0ac0 \u0a97\u0ac1\u0a9c\u0ab0\u0abe\u0aa4\u0ac0 \u0ab5\u0acb\u0a9f\u0acd\u0ab8\u0a8f\u0aaa \u0a93\u0aab\u0ab0 \u0aaa\u0acb\u0ab8\u0acd\u0a9f \u0aac\u0aa8\u0abe\u0ab5\u0acb.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1656,7 +1440,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1117,
+      "latency_s": 0.3776,
       "edited_title": "Rangoli Textile House (Surat): Write catalog product descriptions and customer review reply",
       "edited_body": "## Rangoli Textile House (Surat) \u2014 Featured Package\n\n**Brief:** Write catalog product descriptions and customer review reply templates for our Ring Road Surat boutique.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1700,7 +1484,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1233,
+      "latency_s": 0.4872,
       "edited_title": "Rangoli Textile House (Surat): Write catalog product descriptions and customer review reply",
       "edited_body": "## Rangoli Textile House (Surat) \u2014 Featured Package\n\n**Brief:** Write catalog product descriptions and customer review reply templates for our Ring Road Surat boutique.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1744,7 +1528,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.118,
+      "latency_s": 0.3312,
       "edited_title": "Vidya STEM Academy: Create a 45-minute Class 11 Physics lesson plan, 5-question",
       "edited_body": "## Vidya STEM Academy \u2014 Featured Package\n\n**Brief:** Create a 45-minute Class 11 Physics lesson plan, 5-question MCQ quiz with verified solutions, and flashcards on Newton's Laws of Motion.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1788,7 +1572,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1258,
+      "latency_s": 0.3081,
       "edited_title": "Vidya STEM Academy: Create a 45-minute Class 11 Physics lesson plan, 5-question",
       "edited_body": "## Vidya STEM Academy \u2014 Featured Package\n\n**Brief:** Create a 45-minute Class 11 Physics lesson plan, 5-question MCQ quiz with verified solutions, and flashcards on Newton's Laws of Motion.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1832,7 +1616,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.2294,
+      "latency_s": 0.1533,
       "edited_title": "Vidya STEM Academy: Class 11 ke students ke liye Newton ke inertia law par ek ea",
       "edited_body": "## Vidya STEM Academy \u2014 Featured Package\n\n**Brief:** Class 11 ke students ke liye Newton ke inertia law par ek easy Hinglish explainer script aur 3 quick revision flashcards banao.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1876,7 +1660,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1432,
+      "latency_s": 0.1682,
       "edited_title": "Vidya STEM Academy: Class 11 ke students ke liye Newton ke inertia law par ek ea",
       "edited_body": "## Vidya STEM Academy \u2014 Featured Package\n\n**Brief:** Class 11 ke students ke liye Newton ke inertia law par ek easy Hinglish explainer script aur 3 quick revision flashcards banao.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1920,7 +1704,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1612,
+      "latency_s": 0.1872,
       "edited_title": "Vidya STEM Academy: Turn Python functions and recursion lecture notes into a beg",
       "edited_body": "## Vidya STEM Academy \u2014 Featured Package\n\n**Brief:** Turn Python functions and recursion lecture notes into a beginner practice assignment with step-by-step rubric.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -1964,7 +1748,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1281,
+      "latency_s": 0.2541,
       "edited_title": "Vidya STEM Academy: Turn Python functions and recursion lecture notes into a beg",
       "edited_body": "## Vidya STEM Academy \u2014 Featured Package\n\n**Brief:** Turn Python functions and recursion lecture notes into a beginner practice assignment with step-by-step rubric.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2008,7 +1792,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1764,
+      "latency_s": 0.2936,
       "edited_title": "Vidya STEM Academy: Draft a parent progress update and JEE/NEET foundation batch",
       "edited_body": "## Vidya STEM Academy \u2014 Featured Package\n\n**Brief:** Draft a parent progress update and JEE/NEET foundation batch admission post emphasizing conceptual clarity.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2052,7 +1836,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1899,
+      "latency_s": 0.3112,
       "edited_title": "Vidya STEM Academy: Draft a parent progress update and JEE/NEET foundation batch",
       "edited_body": "## Vidya STEM Academy \u2014 Featured Package\n\n**Brief:** Draft a parent progress update and JEE/NEET foundation batch admission post emphasizing conceptual clarity.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2096,7 +1880,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1624,
+      "latency_s": 0.2183,
       "edited_title": "Skyline Homes Ahmedabad: Create a RERA-compliant 3 BHK listing description, 60-second",
       "edited_body": "## Skyline Homes Ahmedabad \u2014 Featured Package\n\n**Brief:** Create a RERA-compliant 3 BHK listing description, 60-second property tour script, and neighborhood guide near SG Highway, Ahmedabad.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2133,7 +1917,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1573,
+      "latency_s": 0.2306,
       "edited_title": "Skyline Homes Ahmedabad: Create a RERA-compliant 3 BHK listing description, 60-second",
       "edited_body": "## Skyline Homes Ahmedabad \u2014 Featured Package\n\n**Brief:** Create a RERA-compliant 3 BHK listing description, 60-second property tour script, and neighborhood guide near SG Highway, Ahmedabad.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2170,7 +1954,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1293,
+      "latency_s": 0.195,
       "edited_title": "Skyline Homes Ahmedabad: SG Highway Ahmedabad ke 3 BHK flat ke liye ek transparent Hi",
       "edited_body": "## Skyline Homes Ahmedabad \u2014 Featured Package\n\n**Brief:** SG Highway Ahmedabad ke 3 BHK flat ke liye ek transparent Hinglish walkthrough reel script aur WhatsApp lead follow-up message likho.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2207,7 +1991,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1267,
+      "latency_s": 0.2798,
       "edited_title": "Skyline Homes Ahmedabad: SG Highway Ahmedabad ke 3 BHK flat ke liye ek transparent Hi",
       "edited_body": "## Skyline Homes Ahmedabad \u2014 Featured Package\n\n**Brief:** SG Highway Ahmedabad ke 3 BHK flat ke liye ek transparent Hinglish walkthrough reel script aur WhatsApp lead follow-up message likho.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2244,7 +2028,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1523,
+      "latency_s": 0.1947,
       "edited_title": "Skyline Homes Ahmedabad: Write a buyer checklist comparing RERA carpet area vs super",
       "edited_body": "## Skyline Homes Ahmedabad \u2014 Featured Package\n\n**Brief:** Write a buyer checklist comparing RERA carpet area vs super built-up area for Ahmedabad homebuyers without investment return promises.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2281,7 +2065,7 @@
       "revisions_used": 2,
       "tokens": 8500,
       "cost_usd": 0.0,
-      "latency_s": 0.1496,
+      "latency_s": 0.1981,
       "edited_title": "Skyline Homes Ahmedabad: Write a buyer checklist comparing RERA carpet area vs super",
       "edited_body": "## Skyline Homes Ahmedabad \u2014 Featured Package\n\n**Brief:** Write a buyer checklist comparing RERA carpet area vs super built-up area for Ahmedabad homebuyers without investment return promises.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2318,7 +2102,7 @@
       "revisions_used": 1,
       "tokens": 5950,
       "cost_usd": 0.0,
-      "latency_s": 0.1306,
+      "latency_s": 0.2173,
       "edited_title": "Skyline Homes Ahmedabad: Create a Thaltej Metro connectivity spotlight and weekend op",
       "edited_body": "## Skyline Homes Ahmedabad \u2014 Featured Package\n\n**Brief:** Create a Thaltej Metro connectivity spotlight and weekend open-house invite for young families.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
       "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
@@ -2330,339 +2114,6 @@
           "source_title": "Skyline Homes Verified Project Sheet",
           "source_url": "internal://rera-sheet",
           "category": "property_spec"
-        }
-      ]
-    },
-    {
-      "brief_id": "re_04_en",
-      "pack_id": "real_estate",
-      "profile_id": "skyline_ahmedabad_realty",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1351,
-      "edited_title": "Skyline Homes Ahmedabad: Create a Thaltej Metro connectivity spotlight and weekend op",
-      "edited_body": "## Skyline Homes Ahmedabad \u2014 Featured Package\n\n**Brief:** Create a Thaltej Metro connectivity spotlight and weekend open-house invite for young families.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
-      "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
-      "edited_cta": "Comment your top question below\u2014we're turning the most-asked one into next week's deep dive!",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Skyline Solitaire 3 BHK offers 1,650 sq ft RERA carpet area at Rs 1.15 Cr base price near SG Highway & Thaltej Metro.",
-          "source_title": "Skyline Homes Verified Project Sheet",
-          "source_url": "internal://rera-sheet",
-          "category": "property_spec"
-        }
-      ]
-    },
-    {
-      "brief_id": "ag_01_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_fintech",
-      "language": "English",
-      "config": "single_pass",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 7,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 5950,
-      "cost_usd": 0.0,
-      "latency_s": 0.1915,
-      "edited_title": "Client A: FinFlow Pay (B2B SaaS): Draft a Q4 B2B SaaS launch calendar, flagship LinkedIn thoug",
-      "edited_body": "## Client A: FinFlow Pay (B2B SaaS) \u2014 Featured Package\n\n**Brief:** Draft a Q4 B2B SaaS launch calendar, flagship LinkedIn thought-leadership article on GSTR-2B reconciliation, and client KPI summary.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
-      "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
-      "edited_cta": "Let us know what you think in the comments.",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Automated GSTR-2B reconciliation cuts finance team close time from 18 hours/month to 90 minutes.",
-          "source_title": "FinFlow Customer Benchmark",
-          "source_url": "internal://finflow-benchmark",
-          "category": "metric"
-        }
-      ]
-    },
-    {
-      "brief_id": "ag_01_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_fintech",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1868,
-      "edited_title": "Client A: FinFlow Pay (B2B SaaS): Draft a Q4 B2B SaaS launch calendar, flagship LinkedIn thoug",
-      "edited_body": "## Client A: FinFlow Pay (B2B SaaS) \u2014 Featured Package\n\n**Brief:** Draft a Q4 B2B SaaS launch calendar, flagship LinkedIn thought-leadership article on GSTR-2B reconciliation, and client KPI summary.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
-      "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
-      "edited_cta": "Comment your top question below\u2014we're turning the most-asked one into next week's deep dive!",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Automated GSTR-2B reconciliation cuts finance team close time from 18 hours/month to 90 minutes.",
-          "source_title": "FinFlow Customer Benchmark",
-          "source_url": "internal://finflow-benchmark",
-          "category": "metric"
-        }
-      ]
-    },
-    {
-      "brief_id": "ag_02_hinglish",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_skincare",
-      "language": "Hinglish",
-      "config": "single_pass",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 7,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 5950,
-      "cost_usd": 0.0,
-      "latency_s": 0.1344,
-      "edited_title": "Client B: Botanica Glow (D2C Skincare): Botanica Glow skincare client ke liye ek clean Hinglish Inst",
-      "edited_body": "## Client B: Botanica Glow (D2C Skincare) \u2014 Featured Package\n\n**Brief:** Botanica Glow skincare client ke liye ek clean Hinglish Instagram carousel caption aur patch-test awareness note banao, bina medical cure claims ke.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
-      "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
-      "edited_cta": "Let us know what you think in the comments.",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Automated GSTR-2B reconciliation cuts finance team close time from 18 hours/month to 90 minutes.",
-          "source_title": "FinFlow Customer Benchmark",
-          "source_url": "internal://finflow-benchmark",
-          "category": "metric"
-        }
-      ]
-    },
-    {
-      "brief_id": "ag_02_hinglish",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_skincare",
-      "language": "Hinglish",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1233,
-      "edited_title": "Client B: Botanica Glow (D2C Skincare): Botanica Glow skincare client ke liye ek clean Hinglish Inst",
-      "edited_body": "## Client B: Botanica Glow (D2C Skincare) \u2014 Featured Package\n\n**Brief:** Botanica Glow skincare client ke liye ek clean Hinglish Instagram carousel caption aur patch-test awareness note banao, bina medical cure claims ke.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
-      "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
-      "edited_cta": "Comment your top question below\u2014we're turning the most-asked one into next week's deep dive!",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Automated GSTR-2B reconciliation cuts finance team close time from 18 hours/month to 90 minutes.",
-          "source_title": "FinFlow Customer Benchmark",
-          "source_url": "internal://finflow-benchmark",
-          "category": "metric"
-        }
-      ]
-    },
-    {
-      "brief_id": "ag_03_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_fintech",
-      "language": "English",
-      "config": "single_pass",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 7,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 5950,
-      "cost_usd": 0.0,
-      "latency_s": 0.1541,
-      "edited_title": "Client A: FinFlow Pay (B2B SaaS): Write an executive CFO email sequence highlighting how autom",
-      "edited_body": "## Client A: FinFlow Pay (B2B SaaS) \u2014 Featured Package\n\n**Brief:** Write an executive CFO email sequence highlighting how automated reconciliation cuts close time from 18 hours to 90 minutes.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
-      "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
-      "edited_cta": "Let us know what you think in the comments.",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Automated GSTR-2B reconciliation cuts finance team close time from 18 hours/month to 90 minutes.",
-          "source_title": "FinFlow Customer Benchmark",
-          "source_url": "internal://finflow-benchmark",
-          "category": "metric"
-        }
-      ]
-    },
-    {
-      "brief_id": "ag_03_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_fintech",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1678,
-      "edited_title": "Client A: FinFlow Pay (B2B SaaS): Write an executive CFO email sequence highlighting how autom",
-      "edited_body": "## Client A: FinFlow Pay (B2B SaaS) \u2014 Featured Package\n\n**Brief:** Write an executive CFO email sequence highlighting how automated reconciliation cuts close time from 18 hours to 90 minutes.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
-      "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
-      "edited_cta": "Comment your top question below\u2014we're turning the most-asked one into next week's deep dive!",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Automated GSTR-2B reconciliation cuts finance team close time from 18 hours/month to 90 minutes.",
-          "source_title": "FinFlow Customer Benchmark",
-          "source_url": "internal://finflow-benchmark",
-          "category": "metric"
-        }
-      ]
-    },
-    {
-      "brief_id": "ag_04_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_skincare",
-      "language": "English",
-      "config": "single_pass",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 7,
-      "voice_match_score": 7,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 1,
-      "tokens": 5950,
-      "cost_usd": 0.0,
-      "latency_s": 0.2097,
-      "edited_title": "Client B: Botanica Glow (D2C Skincare): Create a 4-week D2C clean skincare email newsletter plan kee",
-      "edited_body": "## Client B: Botanica Glow (D2C Skincare) \u2014 Featured Package\n\n**Brief:** Create a 4-week D2C clean skincare email newsletter plan keeping voice strictly isolated from B2B fintech clients.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.",
-      "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
-      "edited_cta": "Let us know what you think in the comments.",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Automated GSTR-2B reconciliation cuts finance team close time from 18 hours/month to 90 minutes.",
-          "source_title": "FinFlow Customer Benchmark",
-          "source_url": "internal://finflow-benchmark",
-          "category": "metric"
-        }
-      ]
-    },
-    {
-      "brief_id": "ag_04_en",
-      "pack_id": "agency",
-      "profile_id": "pulse_agency_skincare",
-      "language": "English",
-      "config": "full_loop",
-      "mode": "MOCK",
-      "writer_model": "mock",
-      "reviewer_model": "mock",
-      "embed_model": "mock_tfidf",
-      "sdk_version": "3.7.0",
-      "run_date_utc": "2026-12-06",
-      "max_output_tokens": 2048,
-      "thinking_level": "LOW",
-      "reviewer_score": 9,
-      "voice_match_score": 9,
-      "verified_traceable_ratio": 0.0,
-      "web_search_enabled": "true",
-      "grounding_dropped": false,
-      "revisions_used": 2,
-      "tokens": 8500,
-      "cost_usd": 0.0,
-      "latency_s": 0.1835,
-      "edited_title": "Client B: Botanica Glow (D2C Skincare): Create a 4-week D2C clean skincare email newsletter plan kee",
-      "edited_body": "## Client B: Botanica Glow (D2C Skincare) \u2014 Featured Package\n\n**Brief:** Create a 4-week D2C clean skincare email newsletter plan keeping voice strictly isolated from B2B fintech clients.\n\n### Why This Matters Now\nGrounded directly in our verified research notes [F1], customers respond best to transparent numbers, practical proof, and clear next steps.\n\n### Core Breakdown\n- Verified highlight #1 directly traceable to research [F1].\n- Clear audience fit, practical walkthrough, and transparent pricing/expectations.\n- Built for effortless repurposing across Instagram, WhatsApp, LinkedIn, and regional languages.\n\n\n### [Reviewer-Refined Sharper Ending & Value Summary]\nQuick 3-point checklist before you act today: (1) verify the exact specs/price, (2) pick the option matching your daily usage, and (3) drop your question below so we test it next!",
-      "edited_caption": "No hype, just verified numbers and honest takeaways. Save this before making your next pick! #HonestReview",
-      "edited_cta": "Comment your top question below\u2014we're turning the most-asked one into next week's deep dive!",
-      "facts": [
-        {
-          "fact_id": "F1",
-          "claim": "Automated GSTR-2B reconciliation cuts finance team close time from 18 hours/month to 90 minutes.",
-          "source_title": "FinFlow Customer Benchmark",
-          "source_url": "internal://finflow-benchmark",
-          "category": "metric"
         }
       ]
     }
