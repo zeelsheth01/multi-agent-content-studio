@@ -765,6 +765,153 @@ def build_demo_response(role: str, user_prompt: str) -> dict[str, Any]:
             "demo_mode_label": "MOCK",
         }
 
+    if role == "ea_software_arch":
+        cap_ids = re.findall(r'"id":\s*"(CAP-[A-Za-z0-9_-]+)"', user_prompt) or ["CAP-1", "CAP-2"]
+        req_ids = re.findall(r'"id":\s*"(REQ-[A-Za-z0-9_-]+)"', user_prompt) or ["REQ-1", "REQ-2"]
+        return {
+            "applications": [
+                {
+                    "id": "APP-1",
+                    "name": "Customer & Storefront Portal",
+                    "purpose": "Accept customer requests, manage intake, and track status.",
+                    "owning_department": "Operations",
+                    "capability_ids": [cap_ids[0]],
+                    "integration_ids": ["INT-1"],
+                    "architecture_style": "modular_monolith",
+                    "vendor": "",
+                },
+                {
+                    "id": "APP-2",
+                    "name": "Core Ledger & Audit Service",
+                    "purpose": "Execute core domain workflows, audit trails, and policy checks.",
+                    "owning_department": "Compliance & Risk",
+                    "capability_ids": cap_ids[1:] if len(cap_ids) > 1 else [cap_ids[0]],
+                    "integration_ids": ["INT-1"],
+                    "architecture_style": "modular_monolith",
+                    "vendor": "Stripe (example payment gateway)",
+                    "needs_verification": True,
+                },
+            ],
+            "integrations": [
+                {
+                    "id": "INT-1",
+                    "source_application_id": "APP-1",
+                    "target_application_id": "APP-2",
+                    "protocol": "REST",
+                    "data_exchanged": "Validated order and audit events",
+                }
+            ],
+            "style_recommendation": {
+                "recommended_style": "modular_monolith",
+                "tradeoffs": [
+                    "Lower operational complexity than microservices for current team size.",
+                    "Clear internal module boundaries allow later extraction if one domain scales disproportionately.",
+                ],
+                "driving_requirement_ids": req_ids,
+            },
+            "has_more_items": False,
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_data_arch":
+        app_ids = re.findall(r'"id":\s*"(APP-[A-Za-z0-9_-]+)"', user_prompt) or ["APP-1", "APP-2"]
+        return {
+            "data_entities": [
+                {
+                    "id": "DATA-1",
+                    "name": "CustomerOrder",
+                    "attributes": ["order_id", "customer_id", "status", "created_at"],
+                    "owning_application_id": app_ids[0],
+                    "sensitivity_level": "internal",
+                },
+                {
+                    "id": "DATA-2",
+                    "name": "PaymentAuditRecord",
+                    "attributes": ["audit_id", "order_id", "masked_token", "verified_at"],
+                    "owning_application_id": app_ids[-1],
+                    "sensitivity_level": "restricted",
+                },
+            ],
+            "relationships": [
+                {
+                    "from_entity_id": "DATA-1",
+                    "to_entity_id": "DATA-2",
+                    "cardinality": "one_to_many",
+                    "label": "recorded_in",
+                }
+            ],
+            "storage_choices": [
+                {
+                    "entity_group": "Transactional & Audit Entities",
+                    "entity_ids": ["DATA-1", "DATA-2"],
+                    "storage_type": "relational_sql",
+                    "rationale": "ACID transactions and referential integrity across order and audit tables.",
+                }
+            ],
+            "has_more_items": False,
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_cloud_infra":
+        app_ids = re.findall(r'"id":\s*"(APP-[A-Za-z0-9_-]+)"', user_prompt) or ["APP-1", "APP-2"]
+        return {
+            "infrastructure_components": [
+                {
+                    "id": "INFRA-1",
+                    "name": "Edge API Gateway",
+                    "component_type": "web_gateway",
+                    "hosted_application_ids": [app_ids[0]],
+                    "resilience_notes": "TLS termination, health checks, and horizontal auto-scaling.",
+                },
+                {
+                    "id": "INFRA-2",
+                    "name": "Managed App & Data Cluster",
+                    "component_type": "compute_cluster",
+                    "hosted_application_ids": app_ids[1:] if len(app_ids) > 1 else app_ids,
+                    "resilience_notes": "Multi-zone replication with automated daily backups and failover.",
+                },
+            ],
+            "scalability_notes": "Stateless web tier scales horizontally; core database isolates read/audit workloads.",
+            "has_more_items": False,
+            "demo_mode_label": "MOCK",
+        }
+
+    if role == "ea_security_arch":
+        data_ids = re.findall(r'"id":\s*"(DATA-[A-Za-z0-9_-]+)"', user_prompt) or ["DATA-1", "DATA-2"]
+        app_ids = re.findall(r'"id":\s*"(APP-[A-Za-z0-9_-]+)"', user_prompt) or ["APP-1", "APP-2"]
+        infra_ids = re.findall(r'"id":\s*"(INFRA-[A-Za-z0-9_-]+)"', user_prompt) or ["INFRA-1", "INFRA-2"]
+        protected_data = data_ids[-1:] if data_ids else []
+        return {
+            "security_controls": [
+                {
+                    "id": "SEC-1",
+                    "name": "OAuth2 MFA + RBAC Access Control",
+                    "protects_asset_ids": [*app_ids, *protected_data],
+                    "requirement_ids": ["REQ-2"],
+                    "threat_addressed": "Unauthorized access, privilege escalation, and unauthenticated API calls.",
+                },
+                {
+                    "id": "SEC-2",
+                    "name": "TLS in Transit, AES Encryption at Rest, Vault Secrets & Audit Trail",
+                    "protects_asset_ids": [*protected_data, *infra_ids],
+                    "requirement_ids": ["REQ-2"],
+                    "threat_addressed": "Eavesdropping, data exfiltration, leaked keys, WAF rate limit bypass, and backup loss.",
+                },
+            ],
+            "risks": [
+                {
+                    "id": "RISK-1",
+                    "description": "High-volume traffic spike could degrade audit ingestion.",
+                    "severity": "medium",
+                    "mitigation": "Apply API gateway rate limiting, automated WAF rules, and isolated backup/DR failover.",
+                    "owner": "Compliance & Risk",
+                    "assessment_label": "assessment, needs expert review",
+                }
+            ],
+            "has_more_items": False,
+            "demo_mode_label": "MOCK",
+        }
+
     return {"note": f"Demo fallback for {role}"}
 
 

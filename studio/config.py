@@ -84,6 +84,20 @@ class StudioSettings:
     business_process_max_output_tokens: int = field(
         default_factory=lambda: int(os.getenv("BUSINESS_PROCESS_MAX_OUTPUT_TOKENS", "1024"))
     )
+    software_arch_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("SOFTWARE_ARCH_MAX_OUTPUT_TOKENS", "1400"))
+    )
+    data_arch_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("DATA_ARCH_MAX_OUTPUT_TOKENS", "1280"))
+    )
+    cloud_infra_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("CLOUD_INFRA_MAX_OUTPUT_TOKENS", "1024"))
+    )
+    security_arch_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("SECURITY_ARCH_MAX_OUTPUT_TOKENS", "1280"))
+    )
+    layer_max_items: int = field(default_factory=lambda: int(os.getenv("LAYER_MAX_ITEMS", "8")))
+    pipeline_mode: str = field(default_factory=lambda: os.getenv("PIPELINE_MODE", "full").strip().lower())
     max_processes: int = field(default_factory=lambda: int(os.getenv("MAX_PROCESSES", "5")))
     thinking_level: str = field(default_factory=lambda: os.getenv("THINKING_LEVEL", "LOW").strip().upper())
     tavily_api_key: str = field(default_factory=lambda: os.getenv("TAVILY_API_KEY", "").strip())

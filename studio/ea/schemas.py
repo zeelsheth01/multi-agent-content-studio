@@ -9,7 +9,37 @@ from pydantic import BaseModel, Field, computed_field, model_validator
 
 AudienceMode = Literal["business_owner", "software_architect", "both"]
 PipelineMode = Literal["mvp", "full"]
-ValidationStage = Literal["business_and_process", "architecture_layers", "full"]
+ValidationStage = Literal["business_and_process", "software_arch", "mvp", "cloud_infra", "full"]
+IntegrationProtocol = Literal[
+    "REST",
+    "GraphQL",
+    "gRPC",
+    "Event_Bus",
+    "Webhook",
+    "Batch_File",
+    "SQL",
+    "Internal_SDK",
+]
+ArchitectureStyle = Literal["monolith", "modular_monolith", "microservices", "event_driven"]
+InfraComponentType = Literal[
+    "web_gateway",
+    "compute_cluster",
+    "serverless_workers",
+    "managed_database",
+    "cache_tier",
+    "message_broker",
+    "object_store",
+    "observability_stack",
+    "ci_cd_pipeline",
+]
+EntityCardinality = Literal["one_to_one", "one_to_many", "many_to_one", "many_to_many"]
+StorageType = Literal[
+    "relational_sql",
+    "document_nosql",
+    "object_storage",
+    "cache_kv",
+    "analytics_warehouse",
+]
 ResponsibleLayer = Literal[
     "orchestrator",
     "business_arch",
@@ -178,6 +208,89 @@ class MermaidRepairOutput(BaseModel):
     demo_mode_label: str = ""
 
 
+class SoftwareIntegrationDraft(EAElementBase):
+    """Structured integration output using a fixed protocol enum."""
+
+    source_application_id: str = ""
+    target_application_id: str = ""
+    protocol: IntegrationProtocol = "REST"
+    data_exchanged: str = ""
+
+
+class StyleRecommendation(BaseModel):
+    """Architecture style recommendation with trade-offs and driving requirement IDs."""
+
+    recommended_style: ArchitectureStyle = "modular_monolith"
+    tradeoffs: list[str] = Field(default_factory=list)
+    driving_requirement_ids: list[str] = Field(default_factory=list)
+
+
+class SoftwareArchitectureOutput(BaseModel):
+    """Chunked structured output for `software_architecture_node`."""
+
+    applications: list[Application] = Field(default_factory=list)
+    integrations: list[SoftwareIntegrationDraft] = Field(default_factory=list)
+    style_recommendation: StyleRecommendation = Field(default_factory=StyleRecommendation)
+    has_more_items: bool = False
+    demo_mode_label: str = ""
+
+
+class EntityRelationship(BaseModel):
+    """Structured logical relationship between two DataEntity IDs."""
+
+    from_entity_id: str = Field(min_length=1)
+    to_entity_id: str = Field(min_length=1)
+    cardinality: EntityCardinality = "one_to_many"
+    label: str = "relates_to"
+
+
+class StorageChoice(BaseModel):
+    """Storage technology rationale for a group of data entities."""
+
+    entity_group: str = Field(min_length=1)
+    entity_ids: list[str] = Field(default_factory=list)
+    storage_type: StorageType = "relational_sql"
+    rationale: str = Field(min_length=1)
+
+
+class DataArchitectureOutput(BaseModel):
+    """Chunked structured output for `data_architecture_node`."""
+
+    data_entities: list[DataEntity] = Field(default_factory=list)
+    relationships: list[EntityRelationship] = Field(default_factory=list)
+    storage_choices: list[StorageChoice] = Field(default_factory=list)
+    has_more_items: bool = False
+    demo_mode_label: str = ""
+
+
+class CloudInfraComponentDraft(EAElementBase):
+    """Structured infrastructure node using a fixed infrastructure type enum."""
+
+    name: str = ""
+    component_type: InfraComponentType = "compute_cluster"
+    hosted_application_ids: list[str] = Field(default_factory=list)
+    resilience_notes: str = ""
+    vendor: str = ""
+
+
+class CloudInfraOutput(BaseModel):
+    """Chunked structured output for `cloud_infra_node` (no cost numbers)."""
+
+    infrastructure_components: list[CloudInfraComponentDraft] = Field(default_factory=list)
+    scalability_notes: str = ""
+    has_more_items: bool = False
+    demo_mode_label: str = ""
+
+
+class SecurityArchitectureOutput(BaseModel):
+    """Chunked structured output for `security_architecture_node`."""
+
+    security_controls: list[SecurityControl] = Field(default_factory=list)
+    risks: list[Risk] = Field(default_factory=list)
+    has_more_items: bool = False
+    demo_mode_label: str = ""
+
+
 class Application(EAElementBase):
     """Software system supporting one or more capabilities and owned by a department."""
 
@@ -256,6 +369,14 @@ class Risk(EAElementBase):
     severity: Literal["low", "medium", "high", "critical"] = "medium"
     mitigation: str = Field(min_length=1)
     owner: str = Field(min_length=1)
+    assessment_label: str = "assessment, needs expert review"
+
+    @model_validator(mode="after")
+    def _enforce_assessment_label(self) -> "Risk":
+        lower = self.assessment_label.lower()
+        if "assessment" not in lower or "needs expert review" not in lower:
+            self.assessment_label = "assessment, needs expert review"
+        return self
 
 
 class Assumption(EAElementBase):
@@ -300,8 +421,12 @@ class ArchitectureModel(BaseModel):
         "modular_monolith"
     )
     style_tradeoffs: list[str] = Field(default_factory=list)
+    style_driving_requirement_ids: list[str] = Field(default_factory=list)
+    scalability_notes: str = ""
     ai_automation_opportunities: list[str] = Field(default_factory=list)
     departments: list[DepartmentResponsibility] = Field(default_factory=list)
+    entity_relationships: list[EntityRelationship] = Field(default_factory=list)
+    storage_choices: list[StorageChoice] = Field(default_factory=list)
 
     requirements: list[Requirement] = Field(default_factory=list)
     capabilities: list[Capability] = Field(default_factory=list)

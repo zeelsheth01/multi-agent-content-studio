@@ -592,9 +592,21 @@ def validate_architecture_model(
     app_ids = {a.id for a in model.applications}
 
     checks_passed = 0
-    total_checks = 3 if stage == "business_and_process" else 9
+    stage_totals: dict[ValidationStage, int] = {
+        "business_and_process": 3,
+        "software_arch": 6,
+        "mvp": 7,
+        "cloud_infra": 8,
+        "full": 9,
+    }
+    total_checks = stage_totals.get(stage, 9)
 
-    # 1. Requirement coverage (checked at business_and_process and full)
+    run_software_checks = stage in {"software_arch", "mvp", "cloud_infra", "full"}
+    run_data_checks = stage in {"mvp", "cloud_infra", "full"}
+    run_cloud_checks = stage in {"cloud_infra", "full"}
+    run_security_and_assumption_checks = stage == "full"
+
+    # 1. Requirement coverage (checked at all stages)
     satisfied_reqs = {rid for cap in model.capabilities for rid in cap.requirement_ids if rid in req_ids} | {
         rid for ctrl in model.security_controls for rid in ctrl.requirement_ids if rid in req_ids
     }
@@ -612,7 +624,7 @@ def validate_architecture_model(
     elif uncovered_reqs:
         for req in uncovered_reqs:
             resp_layer: ResponsibleLayer = (
-                "security_arch" if (stage == "full" and req.req_type == "compliance") else "business_arch"
+                "security_arch" if (run_security_and_assumption_checks and req.req_type == "compliance") else "business_arch"
             )
             issues.append(
                 ValidationIssue(
@@ -626,7 +638,7 @@ def validate_architecture_model(
     else:
         checks_passed += 1
 
-    # Stage 1b: Capability ownership & Process bottleneck hypothesis references
+    # Stage 1b: Capability ownership & Process bottleneck hypothesis references (at business_and_process stage)
     if stage == "business_and_process":
         cap_own_ok = True
         for cap in model.capabilities:
@@ -663,7 +675,7 @@ def validate_architecture_model(
         if cap_own_ok:
             checks_passed += 1
 
-    if stage == "full":
+    if run_software_checks:
         # 2. Capability support
         supported_caps = {cid for app in model.applications for cid in app.capability_ids if cid in cap_ids}
         unsupported_caps = [c for c in model.capabilities if not c.manual and c.id not in supported_caps]
@@ -699,6 +711,7 @@ def validate_architecture_model(
         if app_owner_ok:
             checks_passed += 1
 
+    if run_data_checks:
         # 4. Data ownership (exact 1 valid owning application)
         data_owner_ok = True
         for ent in model.data_entities:
@@ -718,6 +731,7 @@ def validate_architecture_model(
         if data_owner_ok:
             checks_passed += 1
 
+    if run_software_checks:
         # 5. Integration validity (2 valid existing endpoints)
         integ_ok = True
         for integ in model.integrations:
@@ -740,6 +754,7 @@ def validate_architecture_model(
         if integ_ok:
             checks_passed += 1
 
+    if run_security_and_assumption_checks:
         # 6. Sensitive data protection
         protected_assets = {aid for ctrl in model.security_controls for aid in ctrl.protects_asset_ids}
         sensitive_ok = True
@@ -758,6 +773,7 @@ def validate_architecture_model(
         if sensitive_ok:
             checks_passed += 1
 
+    if run_cloud_checks:
         # 7. Hosting coverage
         hosted_apps = {aid for infra in model.infrastructure_components for aid in infra.hosted_application_ids}
         hosting_ok = True

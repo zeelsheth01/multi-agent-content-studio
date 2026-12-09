@@ -6,6 +6,11 @@ import re
 from typing import Callable
 
 from studio.ea.schemas import (
+    Application,
+    DataEntity,
+    EntityRelationship,
+    InfrastructureComponent,
+    Integration,
     MermaidRepairOutput,
     Process,
     ResponsibleLayer,
@@ -112,6 +117,110 @@ def render_process_flowchart(process: Process) -> str:
     if emitted_edges == 0 and len(declared_order) >= 2:
         for a, b in zip(declared_order, declared_order[1:]):
             lines.append(f"  {a} --> {b}")
+
+    return "\n".join(lines)
+
+
+_ER_CARDINALITY_MAP: dict[str, str] = {
+    "one_to_one": "||--||",
+    "one_to_many": "||--o{",
+    "many_to_one": "}o--||",
+    "many_to_many": "}o--o{",
+}
+
+
+def render_er_diagram(
+    entities: list[DataEntity],
+    relationships: list[EntityRelationship] | None = None,
+) -> str:
+    """Deterministically render DataEntities and relationships into a sanitized Mermaid `erDiagram`."""
+    if not entities:
+        return ""
+    lines = ["erDiagram"]
+    id_map: dict[str, str] = {}
+    for idx, ent in enumerate(entities, start=1):
+        eid = sanitize_mermaid_id(ent.id, fallback=f"ENTITY_{idx}")
+        while eid in id_map.values():
+            eid = f"{eid}_{idx}"
+        id_map[ent.id] = eid
+        lines.append(f"  {eid} {{")
+        safe_name = sanitize_mermaid_label(ent.name or ent.id, fallback=ent.id, max_len=40)
+        lines.append(f'    string entity_name "{safe_name}"')
+        for a_idx, attr in enumerate(ent.attributes[:12], start=1):
+            attr_id = sanitize_mermaid_id(attr.replace(" ", "_").lower(), fallback=f"field_{a_idx}")
+            key_hint = " PK" if a_idx == 1 and "id" in attr_id.lower() else ""
+            lines.append(f"    string {attr_id}{key_hint}")
+        lines.append("  }")
+
+    for rel in relationships or []:
+        src = id_map.get(rel.from_entity_id)
+        dst = id_map.get(rel.to_entity_id)
+        if not src or not dst or src == dst:
+            continue
+        card = _ER_CARDINALITY_MAP.get(rel.cardinality, "||--o{")
+        lbl = sanitize_mermaid_label(rel.label, fallback="relates_to", max_len=40)
+        lines.append(f"  {src} {card} {dst} : {lbl}")
+
+    return "\n".join(lines)
+
+
+def render_deployment_diagram(
+    infra_components: list[InfrastructureComponent],
+    applications: list[Application],
+    integrations: list[Integration] | None = None,
+) -> str:
+    """Deterministically render InfrastructureComponents, hosted apps, and integrations as `flowchart TD`."""
+    if not infra_components and not applications:
+        return ""
+    lines = ["flowchart TD"]
+    app_by_id = {a.id: a for a in applications}
+    app_nid_map: dict[str, str] = {}
+    for idx, app in enumerate(applications, start=1):
+        nid = sanitize_mermaid_id(app.id, fallback=f"APP_{idx}")
+        while nid in app_nid_map.values():
+            nid = f"{nid}_{idx}"
+        app_nid_map[app.id] = nid
+
+    declared_apps: set[str] = set()
+    used_sg_ids: set[str] = set()
+    for idx, infra in enumerate(infra_components, start=1):
+        sg_id = sanitize_mermaid_id(infra.id, fallback=f"INFRA_{idx}")
+        while sg_id in used_sg_ids or sg_id in app_nid_map.values():
+            sg_id = f"{sg_id}_{idx}"
+        used_sg_ids.add(sg_id)
+        safe_infra_lbl = sanitize_mermaid_label(
+            f"{infra.name or infra.id} ({infra.component_type})",
+            fallback=infra.component_type,
+            max_len=60,
+        )
+        lines.append(f'  subgraph {sg_id}["{safe_infra_lbl}"]')
+        hosted_declared_here = 0
+        for aid in infra.hosted_application_ids:
+            if aid in app_by_id and aid not in declared_apps:
+                app = app_by_id[aid]
+                nid = app_nid_map[aid]
+                safe_app_lbl = sanitize_mermaid_label(app.name or app.id, fallback=app.id, max_len=50)
+                lines.append(f'    {nid}["{safe_app_lbl}"]')
+                declared_apps.add(aid)
+                hosted_declared_here += 1
+        if hosted_declared_here == 0:
+            lines.append(f'    {sg_id}_NODE["{safe_infra_lbl}"]')
+        lines.append("  end")
+
+    for app in applications:
+        if app.id not in declared_apps:
+            nid = app_nid_map[app.id]
+            safe_app_lbl = sanitize_mermaid_label(app.name or app.id, fallback=app.id, max_len=50)
+            lines.append(f'  {nid}["{safe_app_lbl}"]')
+            declared_apps.add(app.id)
+
+    for integ in integrations or []:
+        src = app_nid_map.get(integ.source_application_id)
+        dst = app_nid_map.get(integ.target_application_id)
+        if not src or not dst or src == dst:
+            continue
+        proto = sanitize_mermaid_label(integ.protocol or "call", fallback="call", max_len=24)
+        lines.append(f"  {src} -->|{proto}| {dst}")
 
     return "\n".join(lines)
 

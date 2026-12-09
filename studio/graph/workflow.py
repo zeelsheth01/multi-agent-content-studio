@@ -22,7 +22,12 @@ from studio.config import StudioSettings
 from studio.ea.agents import (
     business_architecture_node,
     business_process_node,
+    cloud_infra_node,
+    data_architecture_node,
     orchestrator_node,
+    security_architecture_node,
+    software_architecture_node,
+    validate_architecture_stage_node,
     validate_business_process_node,
 )
 from studio.ea.schemas import ArchitectState, ArchitectureModel, AudienceMode, PipelineMode
@@ -377,17 +382,31 @@ def _persist_ea_run_telemetry(final_state: ArchitectState, settings: StudioSetti
     )
 
 
-def build_ea_graph(settings: StudioSettings):
-    """Compile the EA LangGraph workflow (Orchestrator -> Checkpoint 1 -> Business Arch -> Process -> Validators)."""
+def build_ea_graph(
+    settings: StudioSettings,
+    *,
+    stop_after: Literal["business_and_process", "layers"] = "layers",
+):
+    """Compile the EA LangGraph workflow respecting `stop_after` and `PIPELINE_MODE` (`mvp` vs `full`)."""
     llm = StudioLLMClient(settings)
     graph = StateGraph(ArchitectState)
     graph.add_node("orchestrator", lambda s: orchestrator_node(s, llm, settings))
     graph.add_node("business_architecture", lambda s: business_architecture_node(s, llm, settings))
     graph.add_node("business_process", lambda s: business_process_node(s, llm, settings))
     graph.add_node("validate_business_process", validate_business_process_node)
+    graph.add_node("software_architecture", lambda s: software_architecture_node(s, llm, settings))
+    graph.add_node("data_architecture", lambda s: data_architecture_node(s, llm, settings))
+    graph.add_node("cloud_infra", lambda s: cloud_infra_node(s, llm, settings))
+    graph.add_node("security_architecture", lambda s: security_architecture_node(s, llm, settings))
+    graph.add_node("validate_architecture", validate_architecture_stage_node)
 
-    def ea_entry_router(state: ArchitectState) -> Literal["orchestrator", "business_architecture"]:
-        if state.get("checkpoint_stage") == "assumptions_resolved":
+    def ea_entry_router(
+        state: ArchitectState,
+    ) -> Literal["orchestrator", "business_architecture", "software_architecture"]:
+        stage = state.get("checkpoint_stage", "")
+        if stage == "layers_pending":
+            return "software_architecture"
+        if stage == "assumptions_resolved":
             return "business_architecture"
         return "orchestrator"
 
@@ -396,10 +415,29 @@ def build_ea_graph(settings: StudioSettings):
             return "__end__"
         return "business_architecture"
 
+    def after_business_process_router(
+        _state: ArchitectState,
+    ) -> Literal["validate_business_process", "software_architecture"]:
+        if stop_after == "business_and_process":
+            return "validate_business_process"
+        return "software_architecture"
+
+    def after_data_arch_router(
+        state: ArchitectState,
+    ) -> Literal["cloud_infra", "validate_architecture"]:
+        mode = state.get("pipeline_mode") or settings.pipeline_mode
+        if mode == "mvp":
+            return "validate_architecture"
+        return "cloud_infra"
+
     graph.add_conditional_edges(
         START,
         ea_entry_router,
-        {"orchestrator": "orchestrator", "business_architecture": "business_architecture"},
+        {
+            "orchestrator": "orchestrator",
+            "business_architecture": "business_architecture",
+            "software_architecture": "software_architecture",
+        },
     )
     graph.add_conditional_edges(
         "orchestrator",
@@ -407,8 +445,27 @@ def build_ea_graph(settings: StudioSettings):
         {"business_architecture": "business_architecture", "__end__": END},
     )
     graph.add_edge("business_architecture", "business_process")
-    graph.add_edge("business_process", "validate_business_process")
+    graph.add_conditional_edges(
+        "business_process",
+        after_business_process_router,
+        {
+            "validate_business_process": "validate_business_process",
+            "software_architecture": "software_architecture",
+        },
+    )
     graph.add_edge("validate_business_process", END)
+    graph.add_edge("software_architecture", "data_architecture")
+    graph.add_conditional_edges(
+        "data_architecture",
+        after_data_arch_router,
+        {
+            "cloud_infra": "cloud_infra",
+            "validate_architecture": "validate_architecture",
+        },
+    )
+    graph.add_edge("cloud_infra", "security_architecture")
+    graph.add_edge("security_architecture", "validate_architecture")
+    graph.add_edge("validate_architecture", END)
     return graph.compile()
 
 
@@ -537,7 +594,27 @@ def run_ea_business_and_process(
     resumed: ArchitectState = dict(state)  # type: ignore[assignment]
     if resumed.get("checkpoint_stage") != "assumptions_resolved":
         resumed = resume_ea_after_assumptions(resumed, settings=settings)
-    app = build_ea_graph(settings)
+    app = build_ea_graph(settings, stop_after="business_and_process")
+    out: ArchitectState = _execute_graph(app, resumed, on_node_update=on_node_update)  # type: ignore[arg-type, assignment]
+    _persist_ea_run_telemetry(out, settings, time.perf_counter() - t0)
+    return out
+
+
+def run_ea_layers(
+    state: ArchitectState,
+    *,
+    settings: StudioSettings,
+    pipeline_mode: PipelineMode | None = None,
+    on_node_update: Callable[[str, ArchitectState], None] | None = None,
+) -> ArchitectState:
+    """Run EA graph from Checkpoint 1 (or `layers_pending`) through all enabled layers and full/mvp validation."""
+    t0 = time.perf_counter()
+    resumed: ArchitectState = dict(state)  # type: ignore[assignment]
+    if pipeline_mode is not None:
+        resumed["pipeline_mode"] = pipeline_mode
+    if resumed.get("checkpoint_stage") not in {"assumptions_resolved", "layers_pending"}:
+        resumed = resume_ea_after_assumptions(resumed, settings=settings)
+    app = build_ea_graph(settings, stop_after="layers")
     out: ArchitectState = _execute_graph(app, resumed, on_node_update=on_node_update)  # type: ignore[arg-type, assignment]
     _persist_ea_run_telemetry(out, settings, time.perf_counter() - t0)
     return out
