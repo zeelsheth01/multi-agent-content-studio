@@ -264,7 +264,9 @@ def compute_run_metrics(
     predicted_missing = [str(q.get("checklist_item", "")).strip() for q in clarifying_qs if q.get("checklist_item")]
     expected_missing = list(brief_record.get("expected_missing_checklist_items") or [])
     cq_prec, cq_rec = compute_clarifying_question_pr(predicted_missing, expected_missing)
-    comp_correct = bool(orch_plan.get("is_complete", False)) == bool(brief_record.get("complete", False))
+    comp_rep = final_state.get("completeness_report") or {}
+    comp_val = comp_rep["is_complete"] if "is_complete" in comp_rep else orch_plan.get("is_complete", False)
+    comp_correct = bool(comp_val) == bool(brief_record.get("complete", False))
     schema_events = extract_schema_truncation_events(final_state)
 
     rev_models = {m for m in (settings.reviewer_model, settings.gemini_pro_model) if m}
@@ -734,6 +736,7 @@ def run_eval_suite(
                     enable_web_search=False,
                     pipeline_mode=eff_pipeline_mode,
                     max_output_tokens=base_settings.max_output_tokens,
+                    arch_review_max_output_tokens=max(2048, int(base_settings.arch_review_max_output_tokens)),
                     thinking_level=base_settings.thinking_level,
                     llm_max_retries=4 if normalized_mode == "live" else base_settings.llm_max_retries,
                     llm_retry_base_delay=15.0 if normalized_mode == "live" else base_settings.llm_retry_base_delay,

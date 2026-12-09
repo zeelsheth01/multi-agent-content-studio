@@ -97,7 +97,7 @@ class StudioSettings:
         default_factory=lambda: int(os.getenv("SECURITY_ARCH_MAX_OUTPUT_TOKENS", "1280"))
     )
     arch_review_max_output_tokens: int = field(
-        default_factory=lambda: int(os.getenv("ARCH_REVIEW_MAX_OUTPUT_TOKENS", "1024"))
+        default_factory=lambda: int(os.getenv("ARCH_REVIEW_MAX_OUTPUT_TOKENS", "2048"))
     )
     layer_max_items: int = field(default_factory=lambda: int(os.getenv("LAYER_MAX_ITEMS", "8")))
     pipeline_mode: str = field(default_factory=lambda: os.getenv("PIPELINE_MODE", "full").strip().lower())
