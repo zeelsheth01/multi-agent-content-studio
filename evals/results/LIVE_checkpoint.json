@@ -1,0 +1,454 @@
+{
+  "daily_date_utc": "2026-12-09",
+  "daily_counts": {
+    "flash_lite": 7,
+    "hydrogen": 0
+  },
+  "rows": [
+    {
+      "brief_id": "hc_01_complete",
+      "industry": "healthcare",
+      "profile_id": "carefirst_clinics",
+      "complete_brief": true,
+      "config": "single_pass",
+      "mode": "LIVE",
+      "generator_model": "gemini-3.5-flash-lite",
+      "reviewer_model": "gemini-4-hydrogen",
+      "embed_model": "gemini-embedding-001",
+      "sdk_version": "3.7.0",
+      "run_date_utc": "2026-12-09",
+      "pipeline_mode": "full",
+      "max_output_tokens": 2048,
+      "thinking_level": "LOW",
+      "requirement_coverage": 1.0,
+      "validator_issues_before": 0,
+      "validator_issues_after": 0,
+      "repair_rounds": 0,
+      "issues_fixed": 0,
+      "diagram_structural_validity_rate": 1.0,
+      "security_checklist_coverage": 0.4,
+      "needs_verification_count": 9,
+      "needs_verification_rate": 0.4286,
+      "questions_asked_count": 0,
+      "scripted_answers_applied": 0,
+      "clarifying_question_precision": 1.0,
+      "clarifying_question_recall": 1.0,
+      "completeness_decision_correct": false,
+      "review_score": 0.0,
+      "review_score_label": "not_run",
+      "review_rounds_used": 0,
+      "reviewer_calls": 0,
+      "flash_lite_calls": 7,
+      "hydrogen_calls": 0,
+      "search_enabled": false,
+      "grounding_dropped": false,
+      "schema_truncation_errors": "[]",
+      "tokens": 5651,
+      "cost_usd": 0.007995,
+      "latency_s": 63.7075
+    }
+  ],
+  "blind_artifacts": [
+    {
+      "brief_id": "hc_01_complete",
+      "industry": "healthcare",
+      "profile_id": "carefirst_clinics",
+      "pipeline_mode": "full",
+      "config": "single_pass",
+      "mode": "LIVE",
+      "review_score": 0.0,
+      "validator_issues_after": 0,
+      "requirement_coverage": 1.0,
+      "tokens": 5651,
+      "cost_usd": 0.007995,
+      "latency_s": 63.7075,
+      "architecture_model": {
+        "company_name": "CareFirst Outpatient Network",
+        "industry": "healthcare",
+        "executive_summary": "",
+        "recommended_style": "modular_monolith",
+        "style_tradeoffs": [
+          "Easier transactional consistency for clinical data",
+          "Requires disciplined module boundaries"
+        ],
+        "style_driving_requirement_ids": [
+          "REQ-01",
+          "REQ-03"
+        ],
+        "scalability_notes": "Infrastructure components are designed to scale horizontally to support the 25 percent annual growth rate in patient visits.",
+        "ai_automation_opportunities": [],
+        "departments": [
+          {
+            "name": "Compliance & Privacy",
+            "responsibilities": "Enforce HIPAA privacy, audit logs, and patient consent auditability."
+          },
+          {
+            "name": "Clinical Care",
+            "responsibilities": "Manage patient visits, zero chart loss, and clinical workflows."
+          },
+          {
+            "name": "IT",
+            "responsibilities": "Support scaling infrastructure for patient visit growth."
+          }
+        ],
+        "entity_relationships": [
+          {
+            "from_entity_id": "ENT-01",
+            "to_entity_id": "ENT-02",
+            "cardinality": "one_to_many",
+            "label": "has_consents"
+          }
+        ],
+        "storage_choices": [
+          {
+            "entity_group": "Clinical Records",
+            "entity_ids": [
+              "ENT-01",
+              "ENT-02"
+            ],
+            "storage_type": "relational_sql",
+            "rationale": "Requires strong ACID compliance, transactional integrity, and strict access controls for protected health information."
+          }
+        ],
+        "requirements": [
+          {
+            "id": "REQ-01",
+            "needs_verification": false,
+            "source_ref": "Company Brief",
+            "text": "Enforce strict HIPAA protected health information (PHI) privacy and audit logs.",
+            "req_type": "compliance",
+            "source": "user"
+          },
+          {
+            "id": "REQ-02",
+            "needs_verification": false,
+            "source_ref": "Company Brief",
+            "text": "Support 110,000 annual patient visits growing 25% per year.",
+            "req_type": "non_functional",
+            "source": "user"
+          },
+          {
+            "id": "REQ-03",
+            "needs_verification": false,
+            "source_ref": "Company Brief",
+            "text": "Ensure patient consent auditability and zero chart loss.",
+            "req_type": "functional",
+            "source": "user"
+          }
+        ],
+        "capabilities": [
+          {
+            "id": "CAP-01",
+            "needs_verification": false,
+            "source_ref": "REQ-01",
+            "name": "PHI Privacy and Audit Logging",
+            "owning_department": "Compliance & Privacy",
+            "requirement_ids": [
+              "REQ-01"
+            ],
+            "manual": false
+          },
+          {
+            "id": "CAP-02",
+            "needs_verification": true,
+            "source_ref": "REQ-02",
+            "name": "High-Volume Scaling Infrastructure",
+            "owning_department": "IT",
+            "requirement_ids": [
+              "REQ-02"
+            ],
+            "manual": true
+          },
+          {
+            "id": "CAP-03",
+            "needs_verification": false,
+            "source_ref": "REQ-03",
+            "name": "Patient Consent and Chart Integrity",
+            "owning_department": "Clinical Care",
+            "requirement_ids": [
+              "REQ-03"
+            ],
+            "manual": false
+          }
+        ],
+        "processes": [
+          {
+            "id": "PROC-01",
+            "needs_verification": true,
+            "source_ref": "REQ-03",
+            "name": "Patient Consent and Chart Management",
+            "steps": [
+              "S1: Collect patient consent",
+              "S2: Verify chart integrity",
+              "S3: Store in EHR"
+            ],
+            "actors": [
+              "Clinical Staff"
+            ],
+            "capability_ids": [
+              "CAP-03"
+            ],
+            "supporting_application_ids": [
+              "APP-01"
+            ],
+            "structured_steps": [
+              {
+                "step_id": "S1",
+                "label": "Collect patient consent",
+                "actor": "Clinical Staff",
+                "step_type": "task"
+              },
+              {
+                "step_id": "S2",
+                "label": "Verify chart integrity",
+                "actor": "Clinical Staff",
+                "step_type": "decision"
+              },
+              {
+                "step_id": "S3",
+                "label": "Store in EHR",
+                "actor": "Clinical Staff",
+                "step_type": "task"
+              }
+            ],
+            "transitions": [
+              {
+                "from_step_id": "S1",
+                "to_step_id": "S2",
+                "condition_label": ""
+              },
+              {
+                "from_step_id": "S2",
+                "to_step_id": "S3",
+                "condition_label": "Valid"
+              }
+            ],
+            "bottleneck_hypotheses": [
+              {
+                "hypothesis_id": "H-01",
+                "step_ids": [
+                  "S2"
+                ],
+                "description": "Manual chart verification may cause delays during peak hours.",
+                "status_label": "hypothesis, needs verification"
+              }
+            ],
+            "bottlenecks": [
+              "[S2] (hypothesis, needs verification) Manual chart verification may cause delays during peak hours."
+            ],
+            "raw_mermaid": "",
+            "mermaid_diagram": "flowchart TD\n  S1[\"Collect patient consent - Clinical Staff\"]\n  S2{\"Verify chart integrity - Clinical Staff\"}\n  S3[\"Store in EHR - Clinical Staff\"]\n  S1 --> S2\n  S2 -->|Valid| S3",
+            "mermaid_status_note": "Passed structural validation (structural_python)."
+          }
+        ],
+        "applications": [
+          {
+            "id": "APP-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "EHR Core System",
+            "purpose": "Manage patient records and consent",
+            "owning_department": "Clinical Care",
+            "capability_ids": [
+              "CAP-03",
+              "CAP-01"
+            ],
+            "integration_ids": [
+              "INT-01"
+            ],
+            "architecture_style": "modular_monolith",
+            "vendor": "Epic Systems",
+            "pricing_note": ""
+          },
+          {
+            "id": "APP-02",
+            "needs_verification": true,
+            "source_ref": null,
+            "name": "Cloud Analytics Engine",
+            "purpose": "Process high-volume scaling infrastructure",
+            "owning_department": "IT",
+            "capability_ids": [
+              "CAP-02"
+            ],
+            "integration_ids": [
+              "INT-01"
+            ],
+            "architecture_style": "microservices",
+            "vendor": "Snowflake",
+            "pricing_note": ""
+          }
+        ],
+        "data_entities": [
+          {
+            "id": "ENT-01",
+            "needs_verification": false,
+            "source_ref": null,
+            "name": "Patient Record",
+            "attributes": [
+              "patient_id",
+              "first_name",
+              "last_name",
+              "date_of_birth",
+              "gender"
+            ],
+            "owning_application_id": "APP-01",
+            "owning_application_ids": [],
+            "sensitivity_level": "restricted",
+            "is_sensitive": true
+          },
+          {
+            "id": "ENT-02",
+            "needs_verification": false,
+            "source_ref": null,
+            "name": "Patient Consent",
+            "attributes": [
+              "consent_id",
+              "patient_id",
+              "consent_type",
+              "status",
+              "timestamp"
+            ],
+            "owning_application_id": "APP-01",
+            "owning_application_ids": [],
+            "sensitivity_level": "confidential",
+            "is_sensitive": true
+          }
+        ],
+        "integrations": [
+          {
+            "id": "INT-01",
+            "needs_verification": false,
+            "source_ref": null,
+            "source_application_id": "APP-01",
+            "target_application_id": "APP-02",
+            "protocol": "REST",
+            "data_exchanged": "De-identified patient visit metrics"
+          }
+        ],
+        "infrastructure_components": [
+          {
+            "id": "INFRA-01",
+            "needs_verification": false,
+            "source_ref": "REQ-02",
+            "name": "API Gateway",
+            "component_type": "web_gateway",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Deployed across multiple availability zones with auto-scaling to handle traffic spikes.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-02",
+            "needs_verification": false,
+            "source_ref": "REQ-02",
+            "name": "Core Compute Cluster",
+            "component_type": "compute_cluster",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Configured with horizontal pod autoscaling based on CPU and memory thresholds.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-03",
+            "needs_verification": false,
+            "source_ref": "REQ-02",
+            "name": "Analytics Processing Engine",
+            "component_type": "compute_cluster",
+            "hosted_application_ids": [
+              "APP-02"
+            ],
+            "resilience_notes": "Scales worker nodes dynamically to accommodate high-volume analytics jobs.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          },
+          {
+            "id": "INFRA-04",
+            "needs_verification": false,
+            "source_ref": "REQ-02",
+            "name": "Primary Patient Database",
+            "component_type": "managed_database",
+            "hosted_application_ids": [
+              "APP-01"
+            ],
+            "resilience_notes": "Multi-AZ deployment with automated failover and daily encrypted snapshots.",
+            "vendor": "AWS",
+            "pricing_note": ""
+          }
+        ],
+        "security_controls": [
+          {
+            "id": "CTRL-01",
+            "needs_verification": true,
+            "source_ref": "PHI-01",
+            "name": "PHI Access Governance",
+            "protects_asset_ids": [
+              "ENT-01",
+              "ENT-02"
+            ],
+            "requirement_ids": [
+              "REQ-01"
+            ],
+            "threat_addressed": "Unauthorized access to sensitive patient health records and confidential consent forms.",
+            "compliance_standard": "HIPAA"
+          },
+          {
+            "id": "CTRL-02",
+            "needs_verification": true,
+            "source_ref": "ENC-01",
+            "name": "Database Encryption at Rest",
+            "protects_asset_ids": [
+              "ENT-01"
+            ],
+            "requirement_ids": [
+              "REQ-02"
+            ],
+            "threat_addressed": "Data exfiltration from primary patient database storage.",
+            "compliance_standard": "HIPAA"
+          }
+        ],
+        "risks": [
+          {
+            "id": "RISK-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "description": "Potential unauthorized disclosure of restricted patient records via cloud analytics queries.",
+            "severity": "high",
+            "mitigation": "Enforce strict data masking and tokenization before data ingestion into the analytics engine.",
+            "owner": "Security Engineering",
+            "assessment_label": "assessment, needs expert review"
+          }
+        ],
+        "assumptions": [
+          {
+            "id": "ASM-01",
+            "needs_verification": true,
+            "source_ref": null,
+            "text": "Cloud migration is acceptable for non-PHI administrative workloads while core EHR remains hybrid.",
+            "rationale": "Brief mentions on-prem EHR and strict HIPAA requirements but does not specify cloud adoption stance.",
+            "confirmed_by_user": true,
+            "labeled_in_output": false,
+            "output_label": "[CONFIRMED]"
+          },
+          {
+            "id": "ASM-02",
+            "needs_verification": true,
+            "source_ref": "REQ-02",
+            "text": "IT department can scale infrastructure by 25% annually to meet visit growth.",
+            "rationale": "Required to support rapid patient volume expansion.",
+            "confirmed_by_user": false,
+            "labeled_in_output": true,
+            "output_label": "[UNCONFIRMED]"
+          }
+        ],
+        "data_er_diagram": "erDiagram\n  ENT-01 {\n    string entity_name \"Patient Record\"\n    string patient_id PK\n    string first_name\n    string last_name\n    string date_of_birth\n    string gender\n  }\n  ENT-02 {\n    string entity_name \"Patient Consent\"\n    string consent_id PK\n    string patient_id\n    string consent_type\n    string status\n    string timestamp\n  }\n  ENT-01 ||--o{ ENT-02 : has_consents",
+        "deployment_diagram": "flowchart TD\n  subgraph INFRA-01[\"API Gateway web_gateway\"]\n    APP-01[\"EHR Core System\"]\n  end\n  subgraph INFRA-02[\"Core Compute Cluster compute_cluster\"]\n    INFRA-02_NODE[\"Core Compute Cluster compute_cluster\"]\n  end\n  subgraph INFRA-03[\"Analytics Processing Engine compute_cluster\"]\n    APP-02[\"Cloud Analytics Engine\"]\n  end\n  subgraph INFRA-04[\"Primary Patient Database managed_database\"]\n    INFRA-04_NODE[\"Primary Patient Database managed_database\"]\n  end\n  APP-01 -->|REST| APP-02",
+        "mermaid_diagrams": {},
+        "needs_verification_count": 9
+      }
+    }
+  ]
+}
