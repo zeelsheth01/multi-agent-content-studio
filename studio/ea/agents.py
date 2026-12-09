@@ -113,7 +113,7 @@ def orchestrator_node(
     )
 
     # Deterministic completeness decision made strictly in code (ignore output.llm_claimed_complete)
-    completeness = assess_brief_completeness(brief, output.extracted_evidence)
+    completeness = assess_brief_completeness(brief, output.evidence_dict())
     missing_set = set(completeness.missing_items)
 
     final_questions: list[ClarifyingQuestion] = []

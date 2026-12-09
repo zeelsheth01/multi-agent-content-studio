@@ -464,17 +464,40 @@ class ClarifyingQuestion(BaseModel):
     why_needed: str = ""
 
 
+class EvidenceEntry(BaseModel):
+    """Typed checklist evidence entry (compatible with Gemini Developer API response_schema)."""
+
+    checklist_item: str = Field(min_length=1)
+    quote: str = ""
+
+
 class OrchestratorOutput(BaseModel):
     """Structured output returned by `orchestrator_node` (never self-judges completeness)."""
 
     company_name: str = ""
-    extracted_evidence: dict[str, str] = Field(default_factory=dict)
+    extracted_evidence: list[EvidenceEntry] = Field(default_factory=list)
     requirements: list[Requirement] = Field(default_factory=list)
     clarifying_questions: list[ClarifyingQuestion] = Field(default_factory=list)
     assumptions: list[Assumption] = Field(default_factory=list)
     llm_claimed_complete: bool = False
     plan_steps: list[str] = Field(default_factory=list)
     demo_mode_label: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _coerce_legacy_evidence_dict(cls, data: Any) -> Any:
+        if isinstance(data, dict) and isinstance(data.get("extracted_evidence"), dict):
+            converted = [
+                {"checklist_item": str(k), "quote": str(v)}
+                for k, v in data["extracted_evidence"].items()
+                if str(k).strip()
+            ]
+            data = {**data, "extracted_evidence": converted}
+        return data
+
+    def evidence_dict(self) -> dict[str, str]:
+        """Return evidence items mapped `{checklist_item: quote}` for completeness check."""
+        return {entry.checklist_item: entry.quote for entry in self.extracted_evidence}
 
 
 class ArchitectureModel(BaseModel):

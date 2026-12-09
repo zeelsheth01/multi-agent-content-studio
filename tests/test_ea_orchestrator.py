@@ -260,3 +260,26 @@ def test_industry_templates_and_company_profiles_complete() -> None:
         assert get_industry_template(tmpl.industry_id) == tmpl
 
     assert len(list_company_profiles()) == 5
+
+
+def test_all_ea_llm_response_schemas_compatible_with_gemini_developer_api() -> None:
+    """Verify no EA LLM response_schema emits additionalProperties or unsupported schema constructs."""
+    from google import genai
+    from google.genai import _transformers as genai_t
+
+    from studio.ea import schemas
+
+    client = genai.Client(api_key="offline-schema-check")._api_client
+    for schema_cls in (
+        schemas.OrchestratorOutput,
+        schemas.BusinessArchitectureOutput,
+        schemas.BusinessProcessOutput,
+        schemas.SoftwareArchitectureOutput,
+        schemas.DataArchitectureOutput,
+        schemas.CloudInfraOutput,
+        schemas.SecurityArchitectureOutput,
+        schemas.LayerPatchOutput,
+        schemas.ArchReviewLLMOutput,
+        schemas.MermaidRepairOutput,
+    ):
+        genai_t.t_schema(client, schema_cls)
