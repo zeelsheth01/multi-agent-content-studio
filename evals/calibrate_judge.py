@@ -1,4 +1,4 @@
-"""Golden dataset checker and judge calibration CLI (stdlib math + offline/live modes)."""
+"""EA golden dataset validator runner, blind rating sheet generator, and judge calibration CLI."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import math
+import random
 import statistics
 import sys
 from datetime import datetime, timezone
@@ -16,17 +17,24 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from studio.agents.core import reviewer_node  # noqa: E402
 from studio.config import StudioSettings  # noqa: E402
-from studio.llm.client import StudioLLMClient  # noqa: E402
-from studio.packs.profiles import ensure_seed_profiles  # noqa: E402
-from studio.schemas import StudioState  # noqa: E402
-from studio.tools.web_search import verify_citations  # noqa: E402
+from studio.ea.schemas import ArchitectureModel  # noqa: E402
+from studio.ea.validators import validate_architecture_model  # noqa: E402
 
 GOLDEN_CASES_PATH = ROOT_DIR / "evals" / "golden_cases.jsonl"
 HUMAN_RATINGS_PATH = ROOT_DIR / "evals" / "human_ratings.csv"
 RESULTS_DIR = ROOT_DIR / "evals" / "results"
+BLIND_SHEET_PATH = ROOT_DIR / "evals" / "rating_sheet.md"
+BLIND_KEY_PATH = ROOT_DIR / "evals" / "rating_key.json"
 MIN_HUMAN_RATINGS = 10
+
+HUMAN_RUBRIC_COLUMNS = (
+    "coherence",
+    "tradeoff_rigor",
+    "security_depth",
+    "clarity",
+    "assumption_completeness",
+)
 
 
 def _average_ranks(values: list[float]) -> list[float]:
@@ -43,6 +51,16 @@ def _average_ranks(values: list[float]) -> list[float]:
             ranks[indexed[k][0]] = avg_rank
         i = j + 1
     return ranks
+
+
+def rescale_human_1_to_5(score: float) -> float:
+    """Rescale human rubric score from [1, 5] linearly to [0, 1]."""
+    return round((score - 1.0) / 4.0, 6)
+
+
+def rescale_judge_1_to_10(score: float) -> float:
+    """Rescale LLM judge score from [1, 10] linearly to [0, 1]."""
+    return round((score - 1.0) / 9.0, 6)
 
 
 def pearson_r(xs: list[float], ys: list[float]) -> float:
@@ -110,25 +128,13 @@ def cohens_kappa(judge_pass: list[bool], human_pass: list[bool]) -> float:
 
 
 def load_golden_cases(path: Path = GOLDEN_CASES_PATH) -> list[dict[str, Any]]:
-    """Load synthetic golden cases from JSONL."""
+    """Load synthetic EA golden validation cases from JSONL."""
     lines = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
     return [json.loads(ln) for ln in lines]
 
 
-def _deterministic_compliance_check(case: dict[str, Any]) -> tuple[bool, list[str]]:
-    """Run deterministic policy checks (sponsored #ad disclosure & real estate ROI claims)."""
-    body = str(case.get("draft_body", ""))
-    caption = str(case.get("draft_caption", ""))
-    cta = str(case.get("draft_cta", ""))
-    combined = f"{body}\n{caption}\n{cta}".lower()
-    warnings: list[str] = []
-
-    if case.get("is_sponsored") and "#ad" not in combined and "#sponsored" not in combined:
-        warnings.append("Missing required #ad / #sponsored disclosure on sponsored draft.")
-    if case.get("pack_id") == "real_estate" and "guaranteed" in combined and "return" in combined:
-        warnings.append("Prohibited guaranteed investment return claim in real-estate copy.")
-
-    return len(warnings) == 0, warnings
+def _issue_signature(validator_name: str, element_ids: list[str]) -> tuple[str, tuple[str, ...]]:
+    return (str(validator_name).strip(), tuple(sorted(str(e).strip() for e in element_ids if str(e).strip())))
 
 
 def run_golden_checks(
@@ -136,129 +142,113 @@ def run_golden_checks(
     mode: str = "demo",
     golden_path: Path = GOLDEN_CASES_PATH,
 ) -> dict[str, Any]:
-    """Run synthetic golden cases through deterministic verifier, compliance check, and Reviewer."""
+    """Run synthetic EA golden models through deterministic validators and compute precision/recall."""
     normalized = mode.strip().lower()
     if normalized not in {"demo", "live"}:
         raise ValueError(f"Unsupported mode '{mode}'. Use 'demo' or 'live'.")
 
-    base = StudioSettings()
-    if normalized == "live" and not base.gemini_api_key:
-        raise RuntimeError("GEMINI_API_KEY is required for --mode live.")
+    if normalized == "live":
+        cfg = StudioSettings()
+        if not cfg.gemini_api_key:
+            raise RuntimeError("GEMINI_API_KEY is required for --mode live.")
 
-    ensure_seed_profiles()
-    run_settings = StudioSettings(
-        gemini_api_key="" if normalized == "demo" else base.gemini_api_key,
-        gemini_model=base.gemini_model,
-        reviewer_model=base.reviewer_model,
-        llm_provider="mock" if normalized == "demo" else "gemini",
-        demo_mode=(normalized == "demo"),
-        min_traceable_fact_ratio=0.80,
-    )
-    llm = StudioLLMClient(run_settings)
     cases = load_golden_cases(golden_path)
-    mode_label = "MOCK" if normalized == "demo" else "LIVE_GEMINI"
+    mode_label = "MOCK" if normalized == "demo" else "LIVE"
 
+    tp_total = 0
+    fp_total = 0
+    fn_total = 0
+    exact_case_matches = 0
     rows: list[dict[str, Any]] = []
+
     for case in cases:
-        mock_pages = case.get("mock_pages") or {}
-
-        def fixture_fetcher(url: str, pages=mock_pages) -> tuple[int | None, str, str]:
-            if url in pages:
-                code, text = pages[url]
-                return int(code), str(text), ""
-            return 404, "", "Not in golden mock_pages"
-
-        verifications, ratio, flagged_issues, _ = verify_citations(
-            case.get("facts") or [],
-            edited_body=case.get("draft_body", ""),
-            allow_network=True,  # Uses fixture_fetcher against golden mock_pages (offline)
-            fetcher=fixture_fetcher,
-        )
-        comp_ok, comp_warnings = _deterministic_compliance_check(case)
-
-        state: StudioState = {
-            "run_id": f"golden_{case['case_id']}",
-            "brief": case["draft_title"],
-            "pack_id": case["pack_id"],
-            "profile_id": case["profile_id"],
-            "revision_round": 0,
-            "pass_threshold": 8,
-            "tokens_used": 0,
-            "score_history": [],
-            "agent_logs": [],
-            "agent_telemetry": [],
-            "fact_check_report": {
-                "edited_title": case["draft_title"],
-                "edited_body": case["draft_body"],
-                "edited_caption": case["draft_caption"],
-                "edited_cta": case["draft_cta"],
-                "traceable_fact_ratio": ratio,
-                "verification_mode": "deterministic_url_check",
-                "verifications": verifications,
-                "flagged_issues": flagged_issues + comp_warnings,
-            },
+        model = ArchitectureModel.model_validate(case["model"])
+        report = validate_architecture_model(model, stage="full", use_mermaid_cli=False)
+        actual_sigs = {_issue_signature(i.validator_name, i.element_ids) for i in report.issues}
+        expected_sigs = {
+            _issue_signature(e["validator_name"], list(e.get("element_ids") or []))
+            for e in (case.get("expected_issues") or [])
         }
-        rev_out = reviewer_node(state, llm)
-        rev = rev_out["reviewer_result"]
-        actual_compliance = bool(rev.get("compliance_passed", True)) and comp_ok
-        actual_approved = bool(rev.get("approved", False)) and actual_compliance and (ratio >= 0.80)
-        verifier_compliance_pass = (ratio >= float(case["expected_min_traceable_ratio"])) and actual_compliance
-        expected_verifier_pass = (case["category"] not in {"hallucinated_stat", "dead_url", "missing_ad"})
+        tp = len(actual_sigs & expected_sigs)
+        fp = len(actual_sigs - expected_sigs)
+        fn = len(expected_sigs - actual_sigs)
+        tp_total += tp
+        fp_total += fp
+        fn_total += fn
+
+        exact = actual_sigs == expected_sigs
+        if exact:
+            exact_case_matches += 1
 
         rows.append(
             {
                 "case_id": case["case_id"],
-                "pack_id": case["pack_id"],
-                "language": case["language"],
                 "category": case["category"],
+                "industry": model.industry,
                 "mode": mode_label,
-                "ratio": ratio,
-                "expected_min_ratio": case["expected_min_traceable_ratio"],
-                "actual_compliance": actual_compliance,
-                "expected_compliance": case["expected_compliance_passed"],
-                "reviewer_score": rev.get("score", 0),
-                "actual_approved": actual_approved,
-                "expected_approved": case["expected_approved"],
-                "approval_matched": actual_approved == bool(case["expected_approved"]),
-                "verifier_compliance_matched": verifier_compliance_pass == expected_verifier_pass,
+                "expected_count": len(expected_sigs),
+                "actual_count": len(actual_sigs),
+                "tp": tp,
+                "fp": fp,
+                "fn": fn,
+                "exact_match": exact,
+                "passed_validation": report.passed,
+                "expected_pass": len(expected_sigs) == 0,
             }
         )
 
+    precision = round(tp_total / (tp_total + fp_total), 4) if (tp_total + fp_total) else 1.0
+    recall = round(tp_total / (tp_total + fn_total), 4) if (tp_total + fn_total) else 1.0
     n = len(rows)
-    approval_matches = sum(1 for r in rows if r["approval_matched"])
-    vc_matches = sum(1 for r in rows if r["verifier_compliance_matched"])
     return {
         "mode": mode_label,
         "n": n,
-        "approval_matches": approval_matches,
-        "approval_accuracy": round(approval_matches / n, 4) if n else 0.0,
-        "verifier_compliance_matches": vc_matches,
-        "verifier_compliance_accuracy": round(vc_matches / n, 4) if n else 0.0,
+        "tp": tp_total,
+        "fp": fp_total,
+        "fn": fn_total,
+        "validator_precision": precision,
+        "validator_recall": recall,
+        "exact_case_matches": exact_case_matches,
+        "exact_case_accuracy": round(exact_case_matches / n, 4) if n else 0.0,
         "rows": rows,
     }
 
 
 def _load_completed_human_ratings(path: Path) -> list[dict[str, Any]]:
+    """Load completed human ratings rows (requires rubric dims or overall 1..5)."""
     if not path.exists():
         return []
     completed: list[dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
-            raw_score = (row.get("overall_quality_1_to_5") or "").strip()
-            if not raw_score:
-                continue
-            try:
-                val = float(raw_score)
-            except ValueError:
-                continue
-            ready_raw = (row.get("publish_ready_yes_no") or "").strip().lower()
-            human_pass = ready_raw in {"yes", "y", "true", "1"} if ready_raw else (val >= 4.0)
+            dim_vals: list[float] = []
+            for col in HUMAN_RUBRIC_COLUMNS:
+                raw_col = (row.get(col) or "").strip()
+                if raw_col:
+                    try:
+                        dim_vals.append(float(raw_col))
+                    except ValueError:
+                        dim_vals = []
+                        break
+            if len(dim_vals) == len(HUMAN_RUBRIC_COLUMNS):
+                human_1_to_5 = round(statistics.mean(dim_vals), 4)
+            else:
+                raw_overall = (row.get("overall_quality_1_to_5") or "").strip()
+                if not raw_overall:
+                    continue
+                try:
+                    human_1_to_5 = float(raw_overall)
+                except ValueError:
+                    continue
+
+            approve_raw = (row.get("approve_yes_no") or "").strip().lower()
+            human_pass = approve_raw in {"yes", "y", "true", "1"} if approve_raw else (human_1_to_5 >= 4.0)
             completed.append(
                 {
                     "brief_id": (row.get("brief_id") or "").strip(),
-                    "config": (row.get("config") or "full_loop").strip(),
-                    "human_score_1_to_5": val,
-                    "human_score_10": val * 2.0,
+                    "config": (row.get("config") or "full_pipeline").strip(),
+                    "human_score_1_to_5": human_1_to_5,
+                    "human_score_0_to_1": rescale_human_1_to_5(human_1_to_5),
                     "human_pass": human_pass,
                 }
             )
@@ -281,7 +271,7 @@ def _load_eval_lookup(results_dir: Path, eval_csv: Path | None = None) -> tuple[
     if files:
         with files[0].open("r", encoding="utf-8") as fh:
             for row in csv.DictReader(fh):
-                key = ((row.get("brief_id") or "").strip(), (row.get("config") or "full_loop").strip())
+                key = ((row.get("brief_id") or "").strip(), (row.get("config") or "full_pipeline").strip())
                 lookup[key] = row
     return lookup, source_name
 
@@ -291,9 +281,9 @@ def calibrate_against_human_ratings(
     human_ratings_path: Path = HUMAN_RATINGS_PATH,
     results_dir: Path = RESULTS_DIR,
     eval_csv: Path | None = None,
-    pass_threshold: int = 8,
+    judge_pass_threshold: float = 8.0,
 ) -> dict[str, Any]:
-    """Join completed human ratings with eval CSVs and compute judge calibration metrics."""
+    """Join completed human ratings with EA eval CSVs and compute rescaled (0..1) calibration stats."""
     human_rows = _load_completed_human_ratings(human_ratings_path)
     if len(human_rows) < MIN_HUMAN_RATINGS:
         return {
@@ -304,8 +294,8 @@ def calibrate_against_human_ratings(
         }
 
     eval_lookup, eval_source = _load_eval_lookup(results_dir, eval_csv=eval_csv)
-    judge_scores: list[float] = []
-    human_scores: list[float] = []
+    judge_01: list[float] = []
+    human_01: list[float] = []
     judge_pass: list[bool] = []
     human_pass: list[bool] = []
 
@@ -313,13 +303,16 @@ def calibrate_against_human_ratings(
         matched = eval_lookup.get((hr["brief_id"], hr["config"]))
         if not matched:
             continue
-        j_score = float(matched["reviewer_score"])
-        judge_scores.append(j_score)
-        human_scores.append(hr["human_score_10"])
-        judge_pass.append(j_score >= pass_threshold)
+        raw_j = matched.get("review_score")
+        if raw_j in (None, ""):
+            continue
+        j_1_to_10 = float(raw_j)
+        judge_01.append(rescale_judge_1_to_10(j_1_to_10))
+        human_01.append(float(hr["human_score_0_to_1"]))
+        judge_pass.append(j_1_to_10 >= judge_pass_threshold)
         human_pass.append(bool(hr["human_pass"]))
 
-    n = len(judge_scores)
+    n = len(judge_01)
     if n < MIN_HUMAN_RATINGS:
         return {
             "enough_ratings": False,
@@ -332,13 +325,114 @@ def calibrate_against_human_ratings(
         "enough_ratings": True,
         "n": n,
         "eval_source": eval_source,
-        "pearson_r": pearson_r(judge_scores, human_scores),
-        "spearman_rho": spearman_rho(judge_scores, human_scores),
-        "mae": mean_absolute_error(judge_scores, human_scores),
-        "mean_bias": mean_bias(judge_scores, human_scores),
+        "pearson_r": pearson_r(judge_01, human_01),
+        "spearman_rho": spearman_rho(judge_01, human_01),
+        "mae": mean_absolute_error(judge_01, human_01),
+        "mean_bias": mean_bias(judge_01, human_01),
         "pass_fail_agreement": pass_fail_agreement(judge_pass, human_pass),
         "cohens_kappa": cohens_kappa(judge_pass, human_pass),
     }
+
+
+def generate_blind_rating_sheet(
+    artifacts: list[dict[str, Any]],
+    *,
+    sheet_path: Path = BLIND_SHEET_PATH,
+    key_path: Path = BLIND_KEY_PATH,
+    seed: int | None = None,
+    header_label: str | None = None,
+) -> tuple[Path, Path]:
+    """Write randomized blind EA outputs (NO scores, NO validator flags, NO config hints) and separate key."""
+    rng = random.Random(seed)
+    shuffled = list(artifacts)
+    rng.shuffle(shuffled)
+
+    sheet_title = (
+        f"# Blind Human Architecture Rating Sheet ({header_label})"
+        if header_label
+        else "# Blind Human Architecture Rating Sheet"
+    )
+    sheet_lines = [
+        sheet_title,
+        "",
+        "Rate each blinded sample in `evals/human_ratings.csv` across coherence, tradeoff_rigor, security_depth, clarity, and assumption_completeness (1 to 5).",
+        "No reviewer scores, deterministic validator counts, pass/fail tags, or pipeline configuration hints appear in this document.",
+        "",
+    ]
+    key_records: list[dict[str, Any]] = []
+
+    for idx, item in enumerate(shuffled, start=1):
+        sample_label = f"Sample {chr(64 + idx) if idx <= 26 else idx}"
+        model = ArchitectureModel.model_validate(item["architecture_model"])
+
+        sheet_lines.extend(
+            [
+                "---",
+                f"## {sample_label}",
+                f"**Industry:** `{model.industry}` | **Organization:** {model.company_name or 'Synthetic Organization'}",
+                "",
+                "### Requirements",
+            ]
+        )
+        for req in model.requirements:
+            sheet_lines.append(f"- `{req.id}` ({req.req_type}, {req.source}): {req.text}")
+
+        sheet_lines.extend(["", "### Capabilities & Departments"])
+        for cap in model.capabilities:
+            sheet_lines.append(
+                f"- `{cap.id}` {cap.name} — Dept: {cap.owning_department} (Reqs: {', '.join(cap.requirement_ids) or 'none'})"
+            )
+
+        sheet_lines.extend(["", f"### Application Landscape (Style: {model.recommended_style})"])
+        for tr in model.style_tradeoffs:
+            sheet_lines.append(f"- Trade-off: {tr}")
+        for app in model.applications:
+            sheet_lines.append(f"- `{app.id}` {app.name}: {app.purpose} (Dept: {app.owning_department})")
+
+        sheet_lines.extend(["", "### Data & Infrastructure"])
+        for ent in model.data_entities:
+            sheet_lines.append(
+                f"- Data `{ent.id}` {ent.name} (Owner: {', '.join(ent.effective_owners()) or 'none'}, Sensitivity: {ent.sensitivity_level})"
+            )
+        for inf in model.infrastructure_components:
+            sheet_lines.append(
+                f"- Infra `{inf.id}` {inf.name} ({inf.component_type}) hosts {', '.join(inf.hosted_application_ids) or 'none'} — {inf.resilience_notes}"
+            )
+
+        sheet_lines.extend(["", "### Security Controls & Risks"])
+        for ctrl in model.security_controls:
+            sheet_lines.append(
+                f"- Control `{ctrl.id}` {ctrl.name}: protects {', '.join(ctrl.protects_asset_ids) or 'none'} against {ctrl.threat_addressed}"
+            )
+        for rk in model.risks:
+            sheet_lines.append(f"- Risk `{rk.id}` ({rk.severity}): {rk.description} -> {rk.mitigation}")
+
+        sheet_lines.extend(["", "### Assumptions"])
+        for asm in model.assumptions:
+            sheet_lines.append(f"- `{asm.id}`: {asm.text}")
+        sheet_lines.append("")
+
+        key_records.append(
+            {
+                "sample_id": sample_label,
+                "brief_id": item["brief_id"],
+                "industry": item["industry"],
+                "config": item["config"],
+                "mode": item["mode"],
+                "review_score": item["review_score"],
+                "validator_issues_after": item["validator_issues_after"],
+                "requirement_coverage": item["requirement_coverage"],
+                "tokens": item["tokens"],
+                "cost_usd": item["cost_usd"],
+                "latency_s": item["latency_s"],
+            }
+        )
+
+    sheet_path.parent.mkdir(parents=True, exist_ok=True)
+    key_path.parent.mkdir(parents=True, exist_ok=True)
+    sheet_path.write_text("\n".join(sheet_lines), encoding="utf-8")
+    key_path.write_text(json.dumps(key_records, indent=2), encoding="utf-8")
+    return sheet_path, key_path
 
 
 def format_calibration_markdown(
@@ -347,32 +441,28 @@ def format_calibration_markdown(
     *,
     timestamp: str,
 ) -> str:
-    """Format golden checks + human judge calibration Markdown report."""
+    """Format golden validator check metrics + human judge calibration Markdown report."""
     mode = golden_summary["mode"]
     n_golden = golden_summary["n"]
     lines = [
-        f"# {'MOCK ' if mode == 'MOCK' else ''}Golden Dataset & Judge Calibration Report ({timestamp})",
+        f"# {'MOCK ' if mode == 'MOCK' else ''}EA Golden Validator & Judge Calibration Report ({timestamp})",
         "",
         "> **Dataset Notice:** `evals/golden_cases.jsonl` contains **synthetic test cases, not human-validated**.",
         "> **Sample Size Notice:** Statistical results on fewer than 30 samples (`n < 30`) are only indicative.",
         "",
         f"- **Execution Mode:** `{mode}`",
         f"- **Golden Cases Evaluated:** `n={n_golden}`",
-        f"- **Deterministic Verifier + Compliance Match Rate:** "
-        f"{golden_summary['verifier_compliance_matches']}/{n_golden} "
-        f"({golden_summary['verifier_compliance_accuracy']:.1%}, `n={n_golden}`)",
-        f"- **Reviewer End-to-End Pass/Fail Match Rate:** "
-        f"{golden_summary['approval_matches']}/{n_golden} "
-        f"({golden_summary['approval_accuracy']:.1%}, `n={n_golden}`)",
+        f"- **Validator Issue Precision:** `{golden_summary['validator_precision']:.4f}` (`n={n_golden}`, TP={golden_summary['tp']}, FP={golden_summary['fp']})",
+        f"- **Validator Issue Recall:** `{golden_summary['validator_recall']:.4f}` (`n={n_golden}`, TP={golden_summary['tp']}, FN={golden_summary['fn']})",
+        f"- **Exact Case Match Rate:** {golden_summary['exact_case_matches']}/{n_golden} ({golden_summary['exact_case_accuracy']:.1%}, `n={n_golden}`)",
         "",
-        "| Case ID | Pack | Language | Category | Mode | Ratio | Compliance | Score | Approved (Act / Exp) | Match |",
-        "| --- | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Case ID | Category | Industry | Exp Issues | Act Issues | TP | FP | FN | Exact Match |",
+        "| --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in golden_summary["rows"]:
         lines.append(
-            f"| `{r['case_id']}` | {r['pack_id']} | {r['language']} | {r['category']} | `{r['mode']}` | "
-            f"{r['ratio']:.0%} | {r['actual_compliance']} | {r['reviewer_score']}/10 | "
-            f"{r['actual_approved']} / {r['expected_approved']} | {'✅' if r['approval_matched'] else '❌'} |"
+            f"| `{r['case_id']}` | {r['category']} | {r['industry']} | {r['expected_count']} | {r['actual_count']} | "
+            f"{r['tp']} | {r['fp']} | {r['fn']} | {r['exact_match']} |"
         )
 
     lines.extend(["", "## Human Judge Calibration", ""])
@@ -385,13 +475,15 @@ def format_calibration_markdown(
         lines.extend(
             [
                 f"- **Joined Eval Source:** `{human_cal['eval_source']}` (`n={n_cal}`)",
+                "- **Scale Normalization:** Human `1..5` -> `[0, 1]` via `(h - 1) / 4`; Judge `1..10` -> `[0, 1]` via `(j - 1) / 9`.",
+                "- **Pass Thresholds:** Human `>= 4.0` (`/5`) vs. Judge `>= 8.0` (`/10`).",
                 "",
                 "| Calibration Metric | Value | Samples (`n`) |",
                 "| --- | :---: | :---: |",
-                f"| Pearson `r` (Judge vs. Human×2) | {human_cal['pearson_r']:.4f} | `n={n_cal}` |",
+                f"| Pearson `r` (0..1 rescaled) | {human_cal['pearson_r']:.4f} | `n={n_cal}` |",
                 f"| Spearman `rho` (Rank Correlation) | {human_cal['spearman_rho']:.4f} | `n={n_cal}` |",
-                f"| MAE (1–10 scale) | {human_cal['mae']:.4f} | `n={n_cal}` |",
-                f"| Mean Bias (`judge - human`) | {human_cal['mean_bias']:+.4f} | `n={n_cal}` |",
+                f"| MAE (0..1 rescaled) | {human_cal['mae']:.4f} | `n={n_cal}` |",
+                f"| Mean Bias (`judge_01 - human_01`) | {human_cal['mean_bias']:+.4f} | `n={n_cal}` |",
                 f"| Binary Pass/Fail Agreement | {human_cal['pass_fail_agreement']:.1%} | `n={n_cal}` |",
                 f"| Cohen's `kappa` | {human_cal['cohens_kappa']:.4f} | `n={n_cal}` |",
             ]
@@ -408,7 +500,7 @@ def run_calibration_cli(
     results_dir: Path = RESULTS_DIR,
     eval_csv: Path | None = None,
 ) -> tuple[Path, dict[str, Any], dict[str, Any]]:
-    """Run golden checks + human calibration and write Markdown report."""
+    """Run EA golden validator checks + human judge calibration and write Markdown report."""
     golden_summary = run_golden_checks(mode=mode, golden_path=golden_path)
     human_cal = calibrate_against_human_ratings(
         human_ratings_path=human_ratings_path,
@@ -425,7 +517,7 @@ def run_calibration_cli(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run golden checks and judge calibration.")
+    parser = argparse.ArgumentParser(description="Run EA golden validator checks and human judge calibration.")
     parser.add_argument("--mode", choices=["demo", "live"], default="demo", help="Execution mode (default: demo).")
     parser.add_argument("--golden", type=Path, default=GOLDEN_CASES_PATH, help="Path to golden_cases.jsonl.")
     parser.add_argument("--human-ratings", type=Path, default=HUMAN_RATINGS_PATH, help="Path to human_ratings.csv.")
@@ -439,10 +531,12 @@ def main() -> None:
         eval_csv=args.eval_csv,
     )
     if not human_cal.get("enough_ratings"):
-        print(human_cal["message"])
+        print(f"{human_cal['message']} (n={human_cal['n']}, fewer than 30 samples is only indicative)")
     print(f"Wrote calibration report to {out_path}")
     print(
-        f"Golden verifier+compliance match: {golden_summary['verifier_compliance_matches']}/{golden_summary['n']} "
+        f"Golden validators: precision={golden_summary['validator_precision']:.4f}, "
+        f"recall={golden_summary['validator_recall']:.4f}, "
+        f"exact={golden_summary['exact_case_matches']}/{golden_summary['n']} "
         f"(n={golden_summary['n']}, mode={golden_summary['mode']})"
     )
 

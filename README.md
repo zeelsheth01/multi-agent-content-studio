@@ -58,68 +58,25 @@ See [DECISIONS.md](DECISIONS.md) for trade-offs behind LangGraph vs. CrewAI, Gem
 
 ---
 
-## Evaluation & Benchmarks
+## Evaluation
 
-### 1. Offline Smoke Tests (`MOCK`)
-Executed via `python evals/run_evals.py --mode demo` across all **20 briefs** in [`evals/briefs.jsonl`](evals/briefs.jsonl) (4 per Pack; 13 English, 5 Hinglish, 2 Gujarati; 40 total runs comparing `(a) single_pass` vs `(b) full_loop`). Source artifact: [`evals/results/MOCK_20261206_130431_summary.md`](evals/results/MOCK_20261206_130431_summary.md).
-
-> **MOCK LABEL:** Every row below is from deterministic offline mock execution (`mode=MOCK`, `$0.00000` real API spend, external URL fetch skipped—mock facts never count as verified). These verify orchestration, routing, and telemetry—not live LLM quality.
-
-| Metric | (a) Single Pass (`MOCK`, Mean ± Std) | (b) Full Loop (`MOCK`, Mean ± Std) | Delta (b - a) |
-| --- | :---: | :---: | :---: |
-| Reviewer Score (/10) | 7.00 ± 0.00 | 9.00 ± 0.00 | +2.00 |
-| Voice-Match Score (/10) | 7.00 ± 0.00 | 9.00 ± 0.00 | +2.00 |
-| Verified Traceable Ratio (`mock_skipped`) | 0.0% ± 0.0% | 0.0% ± 0.0% | +0.0% |
-| Revisions Used | 1.00 ± 0.00 | 2.00 ± 0.00 | +1.00 |
-| Tokens / Run (mock fixture) | 5950.0 ± 0.0 | 8500.0 ± 0.0 | +2550.0 |
-| Real API Cost / Run (USD) | \$0.00000 ± \$0.00000 | \$0.00000 ± \$0.00000 | +\$0.00000 |
-| Wall-Clock Latency (s) | 0.118 ± 0.013 | 0.123 ± 0.013 | +0.005 |
-
-### 2. Live Evaluation Results (Gemini)
-
-**Status: Not yet run** (requires a live `GEMINI_API_KEY` in `.env`).
-
-| Metric | (a) Single Pass (Live Mean ± Std) | (b) Full Loop (Live Mean ± Std) | Delta (b - a) |
-| --- | :---: | :---: | :---: |
-| Reviewer Score (/10) | *Not yet run* | *Not yet run* | — |
-| Voice-Match Score (/10) | *Not yet run* | *Not yet run* | — |
-| Verified Traceable Ratio (Live URL Check) | *Not yet run* | *Not yet run* | — |
-| Revisions Used | *Not yet run* | *Not yet run* | — |
-| Tokens / Run | *Not yet run* | *Not yet run* | — |
-| Estimated Cost / Run (USD) | *Not yet run* | *Not yet run* | — |
-| Wall-Clock Latency (s) | *Not yet run* | *Not yet run* | — |
-
-To run the live evaluation safely starting with a 3-brief estimate:
-```bash
-python evals/run_evals.py --mode live --brief-ids cr_01_en,ed_02_hinglish,sb_03_guj --estimate-only
-python evals/run_evals.py --mode live --brief-ids cr_01_en,ed_02_hinglish,sb_03_guj --blind-sheet
-python evals/run_evals.py --mode live --write-main
-```
-
-### 3. Model Lifecycle, Pricing References & Free-Tier Privacy Notice
-- **Active Defaults:** `GEMINI_MODEL=gemini-3.5-flash-lite` (`$0.30` input / `$2.50` output per 1M tokens), `REVIEWER_MODEL=gemini-4-hydrogen` (`$1.50` input / `$7.50` output per 1M tokens; Free Tier `$0`), `GEMINI_EMBED_MODEL=gemini-embedding-001` (`$0.15` input per 1M tokens), `GEMINI_IMAGE_MODEL=gemini-3.1-flash-image` (image generation disabled by default).
-- **Deprecated Models Removed:** Legacy `gemini-2.5-flash` and `gemini-2.5-pro` (deprecated; auto-routed starting Dec 1, 2026), `text-embedding-004` (shut down Jan 14, 2026), and legacy Imagen 3/4 endpoints (`imagen-3.0-*` shut down Nov 10, 2025) are prohibited as defaults and tested against regression.
-- **Official References:**
-  - Deprecations & shutdown dates: https://ai.google.dev/gemini-api/docs/deprecations
-  - Model pricing: https://ai.google.dev/gemini-api/docs/pricing
-  - Models & capabilities: https://ai.google.dev/gemini-api/docs/models
-  - Rate limits: https://ai.google.dev/gemini-api/docs/rate-limits
-  - API key setup: https://aistudio.google.com/docs/api-key.md
-- **Free-Tier Data Usage:** On the Google Gemini Free Tier, prompts and outputs may be used by Google to improve its products. Accordingly, **only synthetic briefs** (`evals/briefs.jsonl`, `evals/golden_cases.jsonl`) are used for evaluations—never private client data.
-
-### 3. Golden Dataset & Judge Calibration
-[`evals/golden_cases.jsonl`](evals/golden_cases.jsonl) holds **15 synthetic test cases (not human-validated)** across all 5 Packs and English, Hinglish, and Gujarati—covering known-good drafts, hallucinated stats, dead URLs, missing `#ad` disclosures, and weak CTAs. [`evals/calibrate_judge.py`](evals/calibrate_judge.py) checks golden pass/fail match rates and joins completed [`evals/human_ratings.csv`](evals/human_ratings.csv) rows (`>= 10` required; prints `not enough human ratings` otherwise) to compute **Pearson `r`**, **Spearman `rho`**, **MAE**, **mean bias (`judge - human`)**, **pass/fail agreement**, and **Cohen's `kappa`**.
+Synthetic Enterprise Architect AI evaluation briefs (`evals/briefs.jsonl`), synthetic validator golden fixtures (`evals/golden_cases.jsonl`), and blank human rubric templates (`evals/human_ratings.csv`) are labeled **synthetic, not validated against real companies**.
 
 ```bash
-# Offline synthetic golden checks + human calibration status (labeled MOCK)
+# 1. Offline pipeline smoke evaluation (MOCK outputs only, excluded from live results)
+python evals/run_evals.py --mode demo --blind-sheet
+
+# 2. Print expected/worst-case calls, tokens, cost, and multi-day batch plan before live execution
+python evals/run_evals.py --mode live --estimate-only
+
+# 3. Run live evaluation safely with cost and daily RPD guards + checkpointing (--resume continues cleanly)
+python evals/run_evals.py --mode live --blind-sheet --resume
+
+# 4. Run deterministic golden validator precision/recall checks + human judge calibration
 python evals/calibrate_judge.py --mode demo
-
-# Live Gemini Reviewer calibration (requires GEMINI_API_KEY and >= 10 completed human ratings)
-python evals/calibrate_judge.py --mode live
 ```
 
-- **What these numbers mean:** `r`/`rho` measure rank/linear alignment between the Reviewer and human ratings (`1–5` scaled to `1–10`); `mean_bias` shows whether the LLM judge grades more leniently (`> 0`) or harshly (`< 0`) than a human; `kappa` measures pass/fail agreement above chance.
-- **What they do NOT mean:** Synthetic golden cases validate verifier/compliance plumbing, not real-world user preference; calibration runs with `n < 30` samples are only indicative.
+See [evals/run_evals.py](evals/run_evals.py) and [evals/calibrate_judge.py](evals/calibrate_judge.py) for quota pacing, checkpoint/resume flags, blind rating export, and calibration metrics.
 
 ---
 

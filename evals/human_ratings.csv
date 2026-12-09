@@ -1,0 +1,11 @@
+brief_id,industry,config,sample_id,rater_id,coherence,tradeoff_rigor,security_depth,clarity,assumption_completeness,overall_quality_1_to_5,approve_yes_no,notes
+ec_01_complete,ecommerce,full_pipeline,,human_1,,,,,,,,
+ec_02_complete,ecommerce,full_pipeline,,human_1,,,,,,,,
+hc_01_complete,healthcare,full_pipeline,,human_1,,,,,,,,
+hc_02_complete,healthcare,full_pipeline,,human_1,,,,,,,,
+bp_01_complete,banking_payments,full_pipeline,,human_1,,,,,,,,
+bp_02_complete,banking_payments,full_pipeline,,human_1,,,,,,,,
+ed_01_complete,education,full_pipeline,,human_1,,,,,,,,
+ed_02_complete,education,full_pipeline,,human_1,,,,,,,,
+ss_01_complete,saas_startup,full_pipeline,,human_1,,,,,,,,
+ss_02_complete,saas_startup,full_pipeline,,human_1,,,,,,,,

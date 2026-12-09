@@ -1,11 +1,11 @@
-"""Evaluation harness comparing (a) single-pass vs. (b) full review loop with blind rating export."""
+"""EA evaluation harness comparing (a) single_pass vs. (b) full_pipeline with live quota safeguards."""
 
 from __future__ import annotations
 
 import argparse
 import csv
 import json
-import random
+import math
 import statistics
 import sys
 import time
@@ -17,10 +17,17 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+from evals.calibrate_judge import generate_blind_rating_sheet  # noqa: E402
 from studio.config import StudioSettings  # noqa: E402
-from studio.graph.workflow import run_core_ideation  # noqa: E402
-from studio.packs.profiles import ensure_seed_profiles  # noqa: E402
-from studio.schemas import PackId  # noqa: E402
+from studio.ea.schemas import ArchReviewReport, ArchitectureModel, ValidationReport  # noqa: E402
+from studio.ea.templates import COMPANY_PROFILES  # noqa: E402
+from studio.ea.validators import compute_security_checklist_coverage  # noqa: E402
+from studio.graph.workflow import (  # noqa: E402
+    resume_ea_after_assumptions,
+    run_ea_layers,
+    run_ea_orchestration,
+    run_ea_review_loop,
+)
 
 DEFAULT_BRIEFS_PATH = ROOT_DIR / "evals" / "briefs.jsonl"
 RESULTS_DIR = ROOT_DIR / "evals" / "results"
@@ -29,26 +36,42 @@ MAIN_LIVE_SUMMARY_MD = RESULTS_DIR / "live_summary.md"
 BLIND_SHEET_PATH = ROOT_DIR / "evals" / "rating_sheet.md"
 BLIND_KEY_PATH = ROOT_DIR / "evals" / "rating_key.json"
 
+FREE_TIER_LIMITS: dict[str, dict[str, Any]] = {
+    "gemini-3.5-flash-lite": {"rpm": 15, "rpd": 500, "recommended_pace_s": 6.5},
+    "gemini-4-hydrogen": {"rpm": 5, "rpd": 20, "recommended_pace_s": 13.0},
+}
+
 CSV_FIELDS = [
     "brief_id",
-    "pack_id",
+    "industry",
     "profile_id",
-    "language",
+    "complete_brief",
     "config",
     "mode",
-    "writer_model",
+    "generator_model",
     "reviewer_model",
     "embed_model",
     "sdk_version",
     "run_date_utc",
+    "pipeline_mode",
     "max_output_tokens",
     "thinking_level",
-    "reviewer_score",
-    "voice_match_score",
-    "verified_traceable_ratio",
-    "web_search_enabled",
-    "grounding_dropped",
-    "revisions_used",
+    "requirement_coverage",
+    "validator_issues_before",
+    "validator_issues_after",
+    "repair_rounds",
+    "issues_fixed",
+    "diagram_structural_validity_rate",
+    "security_checklist_coverage",
+    "needs_verification_rate",
+    "clarifying_question_precision",
+    "clarifying_question_recall",
+    "completeness_decision_correct",
+    "review_score",
+    "review_score_label",
+    "reviewer_calls",
+    "flash_lite_calls",
+    "hydrogen_calls",
     "tokens",
     "cost_usd",
     "latency_s",
@@ -65,86 +88,306 @@ def _get_genai_sdk_version() -> str:
 
 
 def load_briefs(
-    briefs_path: Path,
+    briefs_path: Path = DEFAULT_BRIEFS_PATH,
     limit: int | None = None,
     brief_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Load evaluation briefs from JSONL, optionally filtered by IDs or truncated to `limit`."""
+    """Load synthetic EA evaluation briefs from JSONL, optionally filtered or truncated."""
     lines = [ln.strip() for ln in briefs_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
     briefs = [json.loads(ln) for ln in lines]
     if brief_ids:
         wanted = set(brief_ids)
-        briefs = [b for b in briefs if b.get("brief_id") in wanted]
+        briefs = [b for b in briefs if b.get("id") in wanted]
     if limit is not None and limit > 0:
         return briefs[:limit]
     return briefs
 
 
-def estimate_live_budget(num_briefs: int, settings: StudioSettings) -> dict[str, Any]:
-    """Estimate expected AND worst-case tokens and USD cost (output cap incl. thinking)."""
-    writer_model = settings.gemini_model
-    reviewer_model = settings.reviewer_model or settings.gemini_model
-    out_cap = max(256, int(settings.max_output_tokens))
+def compute_clarifying_question_pr(
+    predicted_items: list[str],
+    expected_missing_items: list[str],
+) -> tuple[float, float]:
+    """Compute precision and recall of clarifying questions against expected missing checklist items."""
+    pred = {str(x).strip() for x in predicted_items if str(x).strip()}
+    exp = {str(x).strip() for x in expected_missing_items if str(x).strip()}
+    if not exp and not pred:
+        return 1.0, 1.0
+    if not exp and pred:
+        return 0.0, 1.0
+    if exp and not pred:
+        return 0.0, 0.0
+    tp = len(pred & exp)
+    precision = round(tp / len(pred), 4)
+    recall = round(tp / len(exp), 4)
+    return precision, recall
 
-    # Calls per brief: single_pass = 6 writer/core + 1 reviewer; full_loop (3 rounds max) = 10 + 3
-    exp_writer_calls = num_briefs * (6 + 8)  # assume ~2 rounds avg in full_loop
-    exp_rev_calls = num_briefs * (1 + 2)
-    exp_in_per_call = 1800
-    exp_out_per_call = min(out_cap, 900)
 
-    exp_w_in = exp_writer_calls * exp_in_per_call
-    exp_w_out = exp_writer_calls * exp_out_per_call
-    exp_r_in = exp_rev_calls * exp_in_per_call
-    exp_r_out = exp_rev_calls * exp_out_per_call
+def compute_needs_verification_rate(model: ArchitectureModel) -> float:
+    """Compute fraction of typed model elements flagged with `needs_verification=True`."""
+    elements = model.all_elements()
+    if not elements:
+        return 0.0
+    flagged = sum(1 for _layer, elem in elements if bool(elem.needs_verification))
+    return round(flagged / len(elements), 4)
+
+
+def compute_run_metrics(
+    *,
+    final_state: dict[str, Any],
+    brief_record: dict[str, Any],
+    config_name: str,
+    mode_label: str,
+    settings: StudioSettings,
+    elapsed_s: float,
+    generator_model: str,
+    reviewer_model: str,
+    embed_model: str,
+    sdk_version: str,
+    run_date_utc: str,
+    pipeline_mode: str,
+) -> dict[str, Any]:
+    """Deterministically compute all EA evaluation metrics from final state in code."""
+    model = ArchitectureModel.model_validate(final_state.get("architecture_model") or {})
+    val_report = ValidationReport.model_validate(final_state.get("validation_report") or {})
+    rev_report = ArchReviewReport.model_validate(final_state.get("review_result") or {})
+    orch_plan = final_state.get("orchestrator_plan") or {}
+    repair_summary = final_state.get("repair_summary") or {}
+    clarifying_qs = list(final_state.get("clarifying_questions") or [])
+    telemetry = list(final_state.get("agent_telemetry") or [])
+
+    if config_name == "single_pass":
+        issues_before = len([i for i in val_report.issues if i.severity == "error"])
+        issues_after = issues_before
+        repair_rounds = 0
+        issues_fixed = 0
+        review_score = 0.0
+        review_label = "not_run"
+        reviewer_calls = 0
+    else:
+        issues_after = len([i for i in val_report.issues if i.severity == "error"])
+        issues_before = int(repair_summary.get("issues_initial", issues_after))
+        repair_rounds = int(repair_summary.get("rounds_used", len(final_state.get("repair_history") or [])))
+        issues_fixed = int(repair_summary.get("issues_fixed", max(0, issues_before - issues_after)))
+        review_score = float(rev_report.overall_score or 0.0)
+        review_label = "model judgment"
+        reviewer_calls = sum(
+            1 + int(t.get("retries", 0))
+            for t in telemetry
+            if str(t.get("agent", "")) == "architecture_review"
+        )
+
+    sec_cov, _missing_sec, _notice = compute_security_checklist_coverage(model, industry=model.industry)
+    predicted_missing = [str(q.get("checklist_item", "")).strip() for q in clarifying_qs if q.get("checklist_item")]
+    expected_missing = list(brief_record.get("expected_missing_checklist_items") or [])
+    cq_prec, cq_rec = compute_clarifying_question_pr(predicted_missing, expected_missing)
+    comp_correct = bool(orch_plan.get("is_complete", False)) == bool(brief_record.get("complete", False))
+
+    rev_models = {m for m in (settings.reviewer_model, settings.gemini_pro_model) if m}
+    hydrogen_calls = sum(
+        1 + int(t.get("retries", 0))
+        for t in telemetry
+        if str(t.get("model", "")) in rev_models or str(t.get("agent", "")) == "architecture_review"
+    )
+    flash_lite_calls = sum(
+        1 + int(t.get("retries", 0))
+        for t in telemetry
+        if str(t.get("model", "")) not in rev_models
+        and str(t.get("agent", "")) != "architecture_review"
+        and str(t.get("model", "")) != "deterministic"
+    )
+    total_tokens = sum(int(t.get("tokens", 0)) for t in telemetry) or int(final_state.get("tokens_used", 0))
+    total_cost = round(sum(float(t.get("estimated_cost_usd", 0.0)) for t in telemetry), 6)
+
+    return {
+        "brief_id": brief_record["id"],
+        "industry": brief_record["industry"],
+        "profile_id": brief_record.get("profile_id") or "",
+        "complete_brief": bool(brief_record.get("complete", False)),
+        "config": config_name,
+        "mode": mode_label,
+        "generator_model": generator_model,
+        "reviewer_model": reviewer_model,
+        "embed_model": embed_model,
+        "sdk_version": sdk_version,
+        "run_date_utc": run_date_utc,
+        "pipeline_mode": pipeline_mode,
+        "max_output_tokens": settings.max_output_tokens,
+        "thinking_level": settings.thinking_level,
+        "requirement_coverage": round(float(val_report.requirement_coverage), 4),
+        "validator_issues_before": issues_before,
+        "validator_issues_after": issues_after,
+        "repair_rounds": repair_rounds,
+        "issues_fixed": issues_fixed,
+        "diagram_structural_validity_rate": round(float(val_report.mermaid_validity_rate), 4),
+        "security_checklist_coverage": round(float(sec_cov), 4),
+        "needs_verification_rate": compute_needs_verification_rate(model),
+        "clarifying_question_precision": cq_prec,
+        "clarifying_question_recall": cq_rec,
+        "completeness_decision_correct": comp_correct,
+        "review_score": round(review_score, 4),
+        "review_score_label": review_label,
+        "reviewer_calls": reviewer_calls,
+        "flash_lite_calls": flash_lite_calls,
+        "hydrogen_calls": hydrogen_calls,
+        "tokens": int(total_tokens),
+        "cost_usd": total_cost,
+        "latency_s": round(elapsed_s, 4),
+    }
+
+
+def estimate_ea_live_plan(
+    num_briefs: int,
+    settings: StudioSettings,
+    *,
+    max_flash_lite_rpd: int = 500,
+    max_hydrogen_rpd: int = 20,
+    max_cost_usd: float = 0.60,
+) -> dict[str, Any]:
+    """Compute expected + worst-case calls, tokens (with thinking), cost, and multi-day batch plan."""
+    gen_model = settings.gemini_model
+    rev_model = settings.reviewer_model or settings.gemini_model
+    is_mvp = str(settings.pipeline_mode).lower() == "mvp"
+    layer_count = 4 if is_mvp else 6  # business_arch, business_process, software, data, [+ cloud, security]
+
+    # Single pass: orchestrator (1) + layers (6 or 4), 0 reviewer calls
+    sp_exp_flash = 1 + layer_count
+    sp_wc_flash = sp_exp_flash * 2  # up to 1 JSON validation retry or chunk per call
+    sp_exp_h = 0
+    sp_wc_h = 0
+
+    # Full pipeline: orchestrator + layers + up to max_validation_rounds repairs + architecture review loop
+    # Note: max_review_rounds=1 -> 1 initial review + at most 1 repair pass + 1 re-review = 2 Hydrogen calls nominal
+    # Hard guardrail MAX_REVIEWER_CALLS_PER_RUN caps Hydrogen at max_reviewer_calls_per_run (default 3)
+    max_rev_calls = max(1, int(settings.max_reviewer_calls_per_run))
+    fp_exp_flash = 1 + layer_count + 1  # avg ~1 validation patch call
+    fp_wc_flash = sp_wc_flash + min(layer_count, int(settings.max_validation_rounds) * 3) + 2  # repair + review patch retries
+    fp_exp_h = min(2, max_rev_calls)  # initial review + 1 re-review
+    fp_wc_h = max_rev_calls
+
+    exp_flash_total = num_briefs * (sp_exp_flash + fp_exp_flash)
+    wc_flash_total = num_briefs * (sp_wc_flash + fp_wc_flash)
+    exp_h_total = num_briefs * (sp_exp_h + fp_exp_h)
+    wc_h_total = num_briefs * (sp_wc_h + fp_wc_h)
+
+    # Output token caps per configured agent stage (includes thinking under unified MAX_OUTPUT_TOKENS caps)
+    layer_caps = [
+        settings.orchestrator_max_output_tokens,
+        settings.business_arch_max_output_tokens,
+        settings.business_process_max_output_tokens,
+        settings.software_arch_max_output_tokens,
+        settings.data_arch_max_output_tokens,
+    ]
+    if not is_mvp:
+        layer_caps.extend([settings.cloud_infra_max_output_tokens, settings.security_arch_max_output_tokens])
+    avg_flash_cap = round(sum(layer_caps) / len(layer_caps))
+    rev_cap = int(settings.arch_review_max_output_tokens)
+    wc_out_cap = max(int(settings.max_output_tokens), avg_flash_cap)
+
+    exp_in_tok = 1600
+    exp_out_tok = 650
+    wc_in_tok = 2400
+
     exp_cost = settings.estimate_cost_usd(
-        writer_model, exp_w_in + exp_w_out, input_tokens=exp_w_in, output_tokens=exp_w_out
+        gen_model,
+        exp_flash_total * (exp_in_tok + exp_out_tok),
+        input_tokens=exp_flash_total * exp_in_tok,
+        output_tokens=exp_flash_total * exp_out_tok,
     ) + settings.estimate_cost_usd(
-        reviewer_model, exp_r_in + exp_r_out, input_tokens=exp_r_in, output_tokens=exp_r_out
+        rev_model,
+        exp_h_total * (exp_in_tok + exp_out_tok),
+        input_tokens=exp_h_total * exp_in_tok,
+        output_tokens=exp_h_total * exp_out_tok,
     )
 
-    # Worst-case: full_loop hits all max_revision_rounds (3) and every call hits max_output_tokens (incl. thinking)
-    max_rounds = max(1, int(settings.max_revision_rounds))
-    wc_writer_calls = num_briefs * (6 + (4 + max_rounds * 2))
-    wc_rev_calls = num_briefs * (1 + max_rounds)
-    wc_in_per_call = 2500
-    wc_out_per_call = out_cap
-
-    wc_w_in = wc_writer_calls * wc_in_per_call
-    wc_w_out = wc_writer_calls * wc_out_per_call
-    wc_r_in = wc_rev_calls * wc_in_per_call
-    wc_r_out = wc_rev_calls * wc_out_per_call
+    wc_flash_out = wc_flash_total * wc_out_cap  # includes thinking tokens up to per-call cap
+    wc_h_out = wc_h_total * max(rev_cap, int(settings.max_output_tokens))
     wc_cost = settings.estimate_cost_usd(
-        writer_model, wc_w_in + wc_w_out, input_tokens=wc_w_in, output_tokens=wc_w_out
+        gen_model,
+        wc_flash_total * wc_in_tok + wc_flash_out,
+        input_tokens=wc_flash_total * wc_in_tok,
+        output_tokens=wc_flash_out,
     ) + settings.estimate_cost_usd(
-        reviewer_model, wc_r_in + wc_r_out, input_tokens=wc_r_in, output_tokens=wc_r_out
+        rev_model,
+        wc_h_total * wc_in_tok + wc_h_out,
+        input_tokens=wc_h_total * wc_in_tok,
+        output_tokens=wc_h_out,
     )
+
+    briefs_per_day_expected = max_hydrogen_rpd // max(1, fp_exp_h)
+    briefs_per_day_worst_case = max_hydrogen_rpd // max(1, fp_wc_h)
+    days_expected = math.ceil(exp_h_total / max(1, max_hydrogen_rpd)) if num_briefs else 0
+    days_worst_case = math.ceil(wc_h_total / max(1, max_hydrogen_rpd)) if num_briefs else 0
+
+    batch_plan: list[dict[str, Any]] = []
+    if num_briefs > 0:
+        day_num = 1
+        remaining = num_briefs
+        idx_start = 1
+        while remaining > 0:
+            batch_n = min(remaining, max(1, briefs_per_day_worst_case))
+            idx_end = idx_start + batch_n - 1
+            entry: dict[str, Any] = {
+                "day": day_num,
+                "single_pass_briefs": f"1..{num_briefs}" if day_num == 1 else "already completed on Day 1",
+                "full_pipeline_briefs": f"{idx_start}..{idx_end} ({batch_n} briefs)",
+                "planned_hydrogen_worst_case": batch_n * fp_wc_h,
+                "planned_flash_lite_worst_case": (num_briefs * sp_wc_flash if day_num == 1 else 0) + batch_n * fp_wc_flash,
+            }
+            batch_plan.append(entry)
+            remaining -= batch_n
+            idx_start = idx_end + 1
+            day_num += 1
 
     return {
         "briefs": num_briefs,
         "total_runs": num_briefs * 2,
-        "writer_model": writer_model,
-        "reviewer_model": reviewer_model,
+        "pipeline_mode": settings.pipeline_mode,
+        "generator_model": gen_model,
+        "reviewer_model": rev_model,
         "embed_model": settings.gemini_embed_model,
-        "max_output_tokens_cap": out_cap,
+        "max_output_tokens_cap": int(settings.max_output_tokens),
+        "per_agent_output_caps": {
+            "orchestrator": int(settings.orchestrator_max_output_tokens),
+            "business_arch": int(settings.business_arch_max_output_tokens),
+            "business_process": int(settings.business_process_max_output_tokens),
+            "software_arch": int(settings.software_arch_max_output_tokens),
+            "data_arch": int(settings.data_arch_max_output_tokens),
+            "cloud_infra": int(settings.cloud_infra_max_output_tokens),
+            "security_arch": int(settings.security_arch_max_output_tokens),
+            "arch_review": rev_cap,
+        },
         "thinking_level": settings.thinking_level,
-        "model_pricing_per_1m_tokens": {
-            writer_model: settings.model_pricing_per_1m_tokens.get(writer_model),
-            reviewer_model: settings.model_pricing_per_1m_tokens.get(reviewer_model),
+        "free_tier_limits": {
+            "flash_lite_rpm": 15,
+            "flash_lite_rpd": max_flash_lite_rpd,
+            "hydrogen_rpm": 5,
+            "hydrogen_rpd": max_hydrogen_rpd,
+        },
+        "per_brief_calls": {
+            "single_pass": {"flash_lite_expected": sp_exp_flash, "flash_lite_worst_case": sp_wc_flash, "hydrogen_expected": 0, "hydrogen_worst_case": 0},
+            "full_pipeline": {"flash_lite_expected": fp_exp_flash, "flash_lite_worst_case": fp_wc_flash, "hydrogen_expected": fp_exp_h, "hydrogen_worst_case": fp_wc_h},
         },
         "expected": {
-            "llm_calls": exp_writer_calls + exp_rev_calls,
-            "input_tokens": exp_w_in + exp_r_in,
-            "output_plus_thinking_tokens": exp_w_out + exp_r_out,
-            "total_tokens": exp_w_in + exp_w_out + exp_r_in + exp_r_out,
+            "flash_lite_calls": exp_flash_total,
+            "hydrogen_calls": exp_h_total,
+            "total_tokens": (exp_flash_total + exp_h_total) * (exp_in_tok + exp_out_tok),
             "estimated_cost_usd": round(exp_cost, 4),
         },
         "worst_case": {
-            "llm_calls": wc_writer_calls + wc_rev_calls,
-            "input_tokens": wc_w_in + wc_r_in,
-            "output_plus_thinking_tokens": wc_w_out + wc_r_out,
-            "total_tokens": wc_w_in + wc_w_out + wc_r_in + wc_r_out,
+            "flash_lite_calls": wc_flash_total,
+            "hydrogen_calls": wc_h_total,
+            "output_plus_thinking_tokens": wc_flash_out + wc_h_out,
+            "total_tokens": (wc_flash_total + wc_h_total) * wc_in_tok + wc_flash_out + wc_h_out,
             "estimated_cost_usd": round(wc_cost, 4),
         },
+        "hydrogen_schedule": {
+            "briefs_per_day_expected": briefs_per_day_expected,
+            "briefs_per_day_worst_case": briefs_per_day_worst_case,
+            "days_needed_expected": days_expected,
+            "days_needed_worst_case": days_worst_case,
+            "batch_plan": batch_plan,
+        },
+        "max_cost_usd_guard": max_cost_usd,
     }
 
 
@@ -163,60 +406,52 @@ def build_summary_markdown(
     timestamp: str,
     metadata: dict[str, Any] | None = None,
 ) -> str:
-    """Build a Markdown summary comparing (a) single_pass vs (b) full_loop with mean +/- std."""
+    """Build EA Markdown evaluation summary comparing (a) single_pass vs (b) full_pipeline."""
     single_rows = [r for r in rows if r["config"] == "single_pass"]
-    loop_rows = [r for r in rows if r["config"] == "full_loop"]
+    loop_rows = [r for r in rows if r["config"] == "full_pipeline"]
     meta = metadata or {}
 
     metrics_spec = [
-        ("Reviewer Score (/10)", "reviewer_score", ".2f"),
-        ("Voice-Match Score (/10)", "voice_match_score", ".2f"),
-        ("Verified Traceable Ratio", "verified_traceable_ratio", ".2%"),
-        ("Revisions Used", "revisions_used", ".2f"),
+        ("Requirement Coverage", "requirement_coverage", ".2%"),
+        ("Validator Issues Before Repair", "validator_issues_before", ".2f"),
+        ("Validator Issues After Repair", "validator_issues_after", ".2f"),
+        ("Repair Rounds Used", "repair_rounds", ".2f"),
+        ("Validator Issues Fixed", "issues_fixed", ".2f"),
+        ("Diagram Structural Validity Rate", "diagram_structural_validity_rate", ".2%"),
+        ("Security Checklist Coverage", "security_checklist_coverage", ".2%"),
+        ("Needs-Verification Rate", "needs_verification_rate", ".2%"),
+        ("Clarifying Question Precision", "clarifying_question_precision", ".2%"),
+        ("Clarifying Question Recall", "clarifying_question_recall", ".2%"),
+        ("Review Score (/10, model judgment)", "review_score", ".2f"),
+        ("Reviewer Calls / Run", "reviewer_calls", ".2f"),
         ("Tokens / Run", "tokens", ".1f"),
         ("Cost / Run (USD)", "cost_usd", ".5f"),
         ("Latency (s)", "latency_s", ".3f"),
     ]
 
-    web_search_enabled = bool(meta.get("web_search_enabled", True))
     if mode_label == "LIVE":
-        title_mode = (
-            "LIVE · web search/grounding DISABLED"
-            if not web_search_enabled
-            else "LIVE"
-        )
-        banner = f"# {title_mode} — Evaluation Summary ({timestamp})\n\n"
+        banner = f"# LIVE — Enterprise Architect AI Evaluation Summary ({timestamp})\n\n"
     else:
         banner = (
-            f"# MOCK Evaluation Summary — Offline Demo Mode ({timestamp})\n\n"
-            "> **MOCK NOTICE:** Executed in `--mode demo` using deterministic mock outputs (`MOCK`). "
-            "These numbers do NOT reflect live LLM quality or API cost and are excluded from the main live results table.\n\n"
+            f"# MOCK — Enterprise Architect AI Offline Demo Summary ({timestamp})\n\n"
+            "> **MOCK NOTICE:** Executed in `--mode demo` using offline deterministic fixtures (`MOCK`). "
+            "Excluded from the main live results table.\n\n"
         )
 
+    n_briefs = max(len(single_rows), len(loop_rows))
     lines = [
         banner,
-        f"- **Briefs evaluated:** `n={len(single_rows) or len(loop_rows)}`",
-        f"- **Mode:** `{mode_label}{' · web search/grounding DISABLED' if (mode_label == 'LIVE' and not web_search_enabled) else ''}`",
-        f"- **Writer Model:** `{meta.get('writer_model', 'unknown')}` | **Reviewer Model:** `{meta.get('reviewer_model', 'unknown')}`",
+        f"- **Briefs Evaluated:** `n={n_briefs}` (`synthetic, not validated against real companies`)",
+        f"- **Mode:** `{mode_label}` | **Pipeline Mode:** `{meta.get('pipeline_mode', 'full')}`",
+        f"- **Generator Model:** `{meta.get('generator_model', 'unknown')}` | **Reviewer Model:** `{meta.get('reviewer_model', 'unknown')}`",
         f"- **Embed Model:** `{meta.get('embed_model', 'unknown')}` | **google-genai SDK:** `{meta.get('sdk_version', 'unknown')}`",
         f"- **Date (UTC):** `{meta.get('run_date_utc', timestamp)}` | **Output Cap:** `{meta.get('max_output_tokens', '')}` | **Thinking:** `{meta.get('thinking_level', '')}`",
-        f"- **Web Search / Grounding:** `web_search_enabled={'true' if web_search_enabled else 'false'}` | **Grounding Dropped Count:** {sum(1 for r in rows if r.get('grounding_dropped'))} / {len(rows)} runs",
+        "> **Review Score Label:** `model judgment` — deterministic validator counts and review scores are reported separately.",
+        "",
+        "| Metric | (a) Single Pass (Mean ± Std) | (b) Full Pipeline (Mean ± Std) | Delta (b - a) |",
+        "| --- | :---: | :---: | :---: |",
     ]
-    if not web_search_enabled:
-        lines.extend(
-            [
-                "",
-                "> **Scope Note (Web Search Disabled):** Google Search grounding was intentionally disabled (`web_search_enabled=false`, tracked separately from `grounding_dropped`). "
-                "With no web sources, `verified_traceable_ratio` covers onboarding and RAG facts only and must not be presented as web verification.",
-            ]
-        )
-    lines.extend(
-        [
-            "",
-            "| Metric | (a) Single Pass (Mean ± Std) | (b) Full Loop (Mean ± Std) | Delta (b - a) |",
-            "| --- | :---: | :---: | :---: |",
-        ]
-    )
+
     for label, key, fmt in metrics_spec:
         s_vals = [float(r[key]) for r in single_rows]
         l_vals = [float(r[key]) for r in loop_rows]
@@ -224,18 +459,16 @@ def build_summary_markdown(
         l_m, l_sd = _mean_std(l_vals)
         delta = l_m - s_m
         sign = "+" if delta >= 0 else ""
-        if not single_rows:
-            s_str = "n/a"
-        elif fmt.endswith("%"):
-            s_str = f"{s_m:.1%} ± {s_sd:.1%}"
-        else:
-            s_str = f"{format(s_m, fmt)} ± {format(s_sd, fmt)}"
-        if not loop_rows:
-            l_str = "n/a"
-        elif fmt.endswith("%"):
-            l_str = f"{l_m:.1%} ± {l_sd:.1%}"
-        else:
-            l_str = f"{format(l_m, fmt)} ± {format(l_sd, fmt)}"
+
+        def _fmt(m: float, sd: float, present: bool) -> str:
+            if not present:
+                return "n/a"
+            if fmt.endswith("%"):
+                return f"{m:.1%} ± {sd:.1%}"
+            return f"{format(m, fmt)} ± {format(sd, fmt)}"
+
+        s_str = _fmt(s_m, s_sd, bool(single_rows))
+        l_str = _fmt(l_m, l_sd, bool(loop_rows))
         if not single_rows or not loop_rows:
             d_str = "n/a"
         elif fmt.endswith("%"):
@@ -247,84 +480,27 @@ def build_summary_markdown(
     return "\n".join(lines) + "\n"
 
 
-def generate_blind_rating_sheet(
-    artifacts: list[dict[str, Any]],
+def _save_checkpoint(
+    cp_file: Path,
     *,
-    sheet_path: Path = BLIND_SHEET_PATH,
-    key_path: Path = BLIND_KEY_PATH,
-    seed: int | None = None,
-    header_label: str | None = None,
-) -> tuple[Path, Path]:
-    """Write randomized blind outputs (no scores/verifier/config hints) and separate rating key."""
-    rng = random.Random(seed)
-    shuffled = list(artifacts)
-    rng.shuffle(shuffled)
-
-    sheet_title = (
-        f"# Blind Human Rating Sheet ({header_label})"
-        if header_label
-        else "# Blind Human Rating Sheet"
-    )
-    sheet_lines = [
-        sheet_title,
-        "",
-        "Rate each sample independently in `evals/human_ratings.csv` (or map Sample ID after rating via `evals/rating_key.json`).",
-        "No reviewer scores, verifier results, or configuration hints are shown here.",
-        "",
-    ]
-    key_records: list[dict[str, Any]] = []
-
-    for idx, item in enumerate(shuffled, start=1):
-        sample_label = f"Sample {chr(64 + idx) if idx <= 26 else idx}"
-        sheet_lines.extend(
-            [
-                "---",
-                f"## {sample_label}",
-                f"**Pack:** `{item['pack_id']}` | **Language:** `{item['language']}`",
-                "",
-                f"### {item['edited_title']}",
-                "",
-                item["edited_body"],
-                "",
-                f"**Social Caption:** {item['edited_caption']}",
-                "",
-                f"**Call to Action:** {item['edited_cta']}",
-                "",
-                "### Cited Sources",
-            ]
-        )
-        facts = item.get("facts") or []
-        if facts:
-            for f in facts:
-                sheet_lines.append(
-                    f"- `[{f.get('fact_id', '')}]` {f.get('claim', '')} — *{f.get('source_title', '')}* ({f.get('source_url', '')})"
-                )
-        else:
-            sheet_lines.append("- *(No sources listed)*")
-        sheet_lines.append("")
-
-        key_records.append(
+    daily_date: str,
+    daily_counts: dict[str, int],
+    rows: list[dict[str, Any]],
+    blind_artifacts: list[dict[str, Any]],
+) -> None:
+    cp_file.parent.mkdir(parents=True, exist_ok=True)
+    cp_file.write_text(
+        json.dumps(
             {
-                "sample_id": sample_label,
-                "brief_id": item["brief_id"],
-                "pack_id": item["pack_id"],
-                "language": item["language"],
-                "config": item["config"],
-                "mode": item["mode"],
-                "reviewer_score": item["reviewer_score"],
-                "verified_traceable_ratio": item["verified_traceable_ratio"],
-                "web_search_enabled": item.get("web_search_enabled", "true"),
-                "grounding_dropped": item["grounding_dropped"],
-                "revisions_used": item["revisions_used"],
-                "tokens": item["tokens"],
-                "cost_usd": item["cost_usd"],
-                "latency_s": item["latency_s"],
-            }
-        )
-
-    sheet_path.write_text("\n".join(sheet_lines), encoding="utf-8")
-    key_path.write_text(json.dumps(key_records, indent=2), encoding="utf-8")
-    return sheet_path, key_path
+                "daily_date_utc": daily_date,
+                "daily_counts": daily_counts,
+                "rows": rows,
+                "blind_artifacts": blind_artifacts,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
 
 
 def run_eval_suite(
@@ -340,13 +516,16 @@ def run_eval_suite(
     blind_key_path: Path = BLIND_KEY_PATH,
     pace_seconds: float | None = None,
     max_cost_usd: float = 0.60,
-    max_hydrogen_calls: int = 18,
-    web_search_enabled: bool = True,
+    max_flash_lite_rpd: int = 500,
+    max_hydrogen_rpd: int = 20,
+    pipeline_mode: str | None = None,
     configs_to_run: list[str] | None = None,
     resume: bool = False,
     checkpoint_path: Path | None = None,
+    main_csv_path: Path = MAIN_LIVE_RESULTS_CSV,
+    main_md_path: Path = MAIN_LIVE_SUMMARY_MD,
 ) -> tuple[Path, Path, list[dict[str, Any]]]:
-    """Run (a) single_pass and (b) full_loop across briefs and write CSV + Markdown summary."""
+    """Run (a) single_pass and (b) full_pipeline across EA briefs with live quota & cost safeguards."""
     normalized_mode = mode.strip().lower()
     if normalized_mode not in {"demo", "live"}:
         raise ValueError(f"Unsupported mode '{mode}'. Use 'demo' or 'live'.")
@@ -360,16 +539,17 @@ def run_eval_suite(
     if normalized_mode == "live" and not base_settings.gemini_api_key:
         raise RuntimeError("GEMINI_API_KEY is required for --mode live. Refusing to silently fall back to MOCK.")
 
-    ensure_seed_profiles()
     briefs = load_briefs(briefs_path, limit=limit, brief_ids=brief_ids)
     results_dir.mkdir(parents=True, exist_ok=True)
     mode_label = "MOCK" if normalized_mode == "demo" else "LIVE"
     sdk_version = _get_genai_sdk_version()
     run_date_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    writer_model = "mock" if normalized_mode == "demo" else base_settings.gemini_model
+    eff_pipeline_mode = (pipeline_mode or base_settings.pipeline_mode or "full").strip().lower()
+    generator_model = "mock" if normalized_mode == "demo" else base_settings.gemini_model
     reviewer_model = "mock" if normalized_mode == "demo" else (base_settings.reviewer_model or base_settings.gemini_model)
     embed_model = "mock_tfidf" if normalized_mode == "demo" else base_settings.gemini_embed_model
 
+    # Respect 6.5s min pace for Flash Lite (15 RPM); review pacing adds extra margin when needed
     effective_pace = (
         pace_seconds
         if pace_seconds is not None
@@ -380,43 +560,73 @@ def run_eval_suite(
     rows: list[dict[str, Any]] = []
     blind_artifacts: list[dict[str, Any]] = []
     completed_keys: set[tuple[str, str]] = set()
-    hydrogen_calls_used = 0
+    daily_counts: dict[str, int] = {"flash_lite": 0, "hydrogen": 0}
     if resume and cp_file.exists():
         cp_data = json.loads(cp_file.read_text(encoding="utf-8"))
         rows = list(cp_data.get("rows") or [])
         blind_artifacts = list(cp_data.get("blind_artifacts") or [])
         completed_keys = {(str(r["brief_id"]), str(r["config"])) for r in rows}
-        hydrogen_calls_used = int(cp_data.get("hydrogen_calls_used", 0))
+        if str(cp_data.get("daily_date_utc", "")) == run_date_utc:
+            loaded_counts = cp_data.get("daily_counts") or {}
+            daily_counts["flash_lite"] = int(loaded_counts.get("flash_lite", 0))
+            daily_counts["hydrogen"] = int(loaded_counts.get("hydrogen", 0))
 
-    all_configs = [("single_pass", 0), ("full_loop", 3)]
+    all_configs = ["single_pass", "full_pipeline"]
     if configs_to_run:
         allowed = {c.strip() for c in configs_to_run if c.strip()}
-        configs = [c for c in all_configs if c[0] in allowed]
+        configs = [c for c in all_configs if c in allowed]
         if not configs:
-            raise ValueError(f"Unsupported configs {configs_to_run}; expected 'single_pass' and/or 'full_loop'.")
+            raise ValueError(f"Unsupported configs {configs_to_run}; expected 'single_pass' and/or 'full_pipeline'.")
     else:
         configs = all_configs
 
-    hydrogen_models = {m for m in (base_settings.reviewer_model, base_settings.gemini_pro_model) if m}
     csv_path = results_dir / f"{mode_label}_empty.csv"
     md_path = results_dir / f"{mode_label}_empty_summary.md"
+    summary_md = ""
+    plan_est = estimate_ea_live_plan(1, base_settings, max_flash_lite_rpd=max_flash_lite_rpd, max_hydrogen_rpd=max_hydrogen_rpd)
 
     try:
         for item in briefs:
-            pack_id: PackId = item["pack_id"]
-            profile_id = item["profile_id"]
-            for config_name, max_rev in configs:
-                if (item["brief_id"], config_name) in completed_keys:
+            industry = item["industry"]
+            default_pid = next((pid for pid, p in COMPANY_PROFILES.items() if p.industry_id == industry), "apex_ecommerce")
+            profile_id = item.get("profile_id") or default_pid
+
+            for config_name in configs:
+                if (item["id"], config_name) in completed_keys:
                     continue
 
-                if normalized_mode == "live" and max_hydrogen_calls > 0:
-                    planned_hydrogen = 1 if config_name == "single_pass" else min(3, max_hydrogen_calls)
-                    if hydrogen_calls_used >= max_hydrogen_calls or (
-                        hydrogen_calls_used + planned_hydrogen > max_hydrogen_calls
+                if normalized_mode == "live":
+                    req_per_brief = plan_est["per_brief_calls"][config_name]
+                    need_flash = int(req_per_brief["flash_lite_expected"])
+                    need_h = int(req_per_brief["hydrogen_expected"])
+                    if daily_counts["flash_lite"] >= max_flash_lite_rpd or (
+                        daily_counts["flash_lite"] + need_flash > max_flash_lite_rpd
                     ):
+                        _save_checkpoint(
+                            cp_file,
+                            daily_date=run_date_utc,
+                            daily_counts=daily_counts,
+                            rows=rows,
+                            blind_artifacts=blind_artifacts,
+                        )
                         raise RuntimeError(
-                            f"Stopped before {item['brief_id']} ({config_name}) to stay within daily Hydrogen cap "
-                            f"({hydrogen_calls_used}/{max_hydrogen_calls} calls used). Resume after daily reset with --resume."
+                            f"Hard stop before {item['id']} ({config_name}): Flash Lite daily cap reached "
+                            f"({daily_counts['flash_lite']}/{max_flash_lite_rpd}). Resume with --resume."
+                        )
+                    if need_h > 0 and (
+                        daily_counts["hydrogen"] >= max_hydrogen_rpd
+                        or daily_counts["hydrogen"] + need_h > max_hydrogen_rpd
+                    ):
+                        _save_checkpoint(
+                            cp_file,
+                            daily_date=run_date_utc,
+                            daily_counts=daily_counts,
+                            rows=rows,
+                            blind_artifacts=blind_artifacts,
+                        )
+                        raise RuntimeError(
+                            f"Hard stop before {item['id']} ({config_name}): Hydrogen daily cap reached "
+                            f"({daily_counts['hydrogen']}/{max_hydrogen_rpd}). Resume with --resume."
                         )
 
                 run_settings = StudioSettings(
@@ -427,91 +637,120 @@ def run_eval_suite(
                     gemini_embed_model=base_settings.gemini_embed_model,
                     llm_provider="mock" if normalized_mode == "demo" else "gemini",
                     demo_mode=(normalized_mode == "demo"),
-                    enable_web_search=web_search_enabled,
+                    enable_web_search=False,
+                    pipeline_mode=eff_pipeline_mode,
                     max_output_tokens=base_settings.max_output_tokens,
                     thinking_level=base_settings.thinking_level,
                     llm_max_retries=4 if normalized_mode == "live" else base_settings.llm_max_retries,
                     llm_retry_base_delay=15.0 if normalized_mode == "live" else base_settings.llm_retry_base_delay,
                     call_pace_seconds=effective_pace,
-                    max_revision_rounds=max_rev,
-                    review_pass_threshold=8,
+                    max_validation_rounds=base_settings.max_validation_rounds,
+                    max_review_rounds=base_settings.max_review_rounds,
+                    max_reviewer_calls_per_run=base_settings.max_reviewer_calls_per_run,
                     token_budget=base_settings.token_budget,
+                    max_cost_usd=max_cost_usd,
                 )
+
                 t0 = time.perf_counter()
-                out = run_core_ideation(
-                    brief=item["brief"],
-                    pack_id=pack_id,
+                paused = run_ea_orchestration(
+                    brief=item["text"],
+                    industry_id=industry,
                     profile_id=profile_id,
                     settings=run_settings,
-                    require_human_checkpoints=False,
+                    pipeline_mode=eff_pipeline_mode,  # type: ignore[arg-type]
+                    require_human_checkpoints=True,
                 )
-                elapsed = round(time.perf_counter() - t0, 4)
-                reviewer = out.get("reviewer_result") or {}
-                rubric = reviewer.get("rubric") or {}
-                fact_report = out.get("fact_check_report") or {}
-                research = out.get("research_notes") or {}
-                telemetry = out.get("agent_telemetry") or []
-                total_cost = round(sum(float(t.get("estimated_cost_usd", 0.0)) for t in telemetry), 6)
-                grounding_dropped = bool(out.get("grounding_dropped", False))
+                asms = (paused.get("architecture_model") or {}).get("assumptions") or []
+                resumed = resume_ea_after_assumptions(
+                    paused,
+                    confirmed_assumption_ids=[a["id"] for a in asms],
+                    settings=run_settings,
+                )
+                if config_name == "single_pass":
+                    final_state = run_ea_layers(
+                        resumed,
+                        settings=run_settings,
+                        pipeline_mode=eff_pipeline_mode,  # type: ignore[arg-type]
+                        enable_repair_loop=False,
+                    )
+                else:
+                    if normalized_mode == "live" and effective_pace > 0:
+                        # Extra pacing margin before Hydrogen review loop (5 RPM -> >=13s spacing)
+                        time.sleep(max(0.0, 13.0 - effective_pace))
+                    layered = run_ea_layers(
+                        resumed,
+                        settings=run_settings,
+                        pipeline_mode=eff_pipeline_mode,  # type: ignore[arg-type]
+                        enable_repair_loop=True,
+                    )
+                    final_state = run_ea_review_loop(layered, settings=run_settings)
+                elapsed = time.perf_counter() - t0
 
-                row = {
-                    "brief_id": item["brief_id"],
-                    "pack_id": pack_id,
-                    "profile_id": profile_id,
-                    "language": item.get("language", "English"),
-                    "config": config_name,
-                    "mode": mode_label,
-                    "writer_model": writer_model,
-                    "reviewer_model": reviewer_model,
-                    "embed_model": embed_model,
-                    "sdk_version": sdk_version,
-                    "run_date_utc": run_date_utc,
-                    "max_output_tokens": run_settings.max_output_tokens,
-                    "thinking_level": run_settings.thinking_level,
-                    "reviewer_score": int(reviewer.get("score", 0)),
-                    "voice_match_score": int(rubric.get("tone_match", 0)),
-                    "verified_traceable_ratio": float(fact_report.get("traceable_fact_ratio", 0.0)),
-                    "web_search_enabled": "true" if web_search_enabled else "false",
-                    "grounding_dropped": grounding_dropped,
-                    "revisions_used": len(out.get("score_history") or []),
-                    "tokens": int(out.get("tokens_used", 0)),
-                    "cost_usd": total_cost,
-                    "latency_s": elapsed,
-                }
-                run_hydrogen_calls = sum(
-                    1 + int(t.get("retries", 0))
-                    for t in telemetry
-                    if str(t.get("model", "")) in hydrogen_models
+                telemetry = list(final_state.get("agent_telemetry") or [])
+                if normalized_mode == "live":
+                    if any(str(t.get("mode", "")) == "mock" for t in telemetry):
+                        raise RuntimeError("Live evaluation aborted: detected silent fallback to MOCK provider.")
+                    allowed_models = {base_settings.gemini_model, base_settings.gemini_pro_model, base_settings.reviewer_model, "deterministic"}
+                    for t in telemetry:
+                        used_m = str(t.get("model", ""))
+                        if used_m and used_m not in allowed_models:
+                            raise RuntimeError(f"Live evaluation aborted: unexpected silent model switch to '{used_m}'.")
+
+                row = compute_run_metrics(
+                    final_state=dict(final_state),
+                    brief_record=item,
+                    config_name=config_name,
+                    mode_label=mode_label,
+                    settings=run_settings,
+                    elapsed_s=elapsed,
+                    generator_model=generator_model,
+                    reviewer_model=reviewer_model,
+                    embed_model=embed_model,
+                    sdk_version=sdk_version,
+                    run_date_utc=run_date_utc,
+                    pipeline_mode=eff_pipeline_mode,
                 )
-                hydrogen_calls_used += run_hydrogen_calls
+                daily_counts["flash_lite"] += int(row["flash_lite_calls"])
+                daily_counts["hydrogen"] += int(row["hydrogen_calls"])
                 rows.append(row)
                 blind_artifacts.append(
                     {
-                        **row,
-                        "edited_title": fact_report.get("edited_title", ""),
-                        "edited_body": fact_report.get("edited_body", ""),
-                        "edited_caption": fact_report.get("edited_caption", ""),
-                        "edited_cta": fact_report.get("edited_cta", ""),
-                        "facts": research.get("facts", []),
+                        "brief_id": row["brief_id"],
+                        "industry": row["industry"],
+                        "config": row["config"],
+                        "mode": row["mode"],
+                        "review_score": row["review_score"],
+                        "validator_issues_after": row["validator_issues_after"],
+                        "requirement_coverage": row["requirement_coverage"],
+                        "tokens": row["tokens"],
+                        "cost_usd": row["cost_usd"],
+                        "latency_s": row["latency_s"],
+                        "architecture_model": final_state.get("architecture_model") or {},
                     }
                 )
-                completed_keys.add((item["brief_id"], config_name))
-                cp_file.write_text(
-                    json.dumps(
-                        {
-                            "rows": rows,
-                            "blind_artifacts": blind_artifacts,
-                            "hydrogen_calls_used": hydrogen_calls_used,
-                        },
-                        indent=2,
-                    ),
-                    encoding="utf-8",
+                completed_keys.add((item["id"], config_name))
+                _save_checkpoint(
+                    cp_file,
+                    daily_date=run_date_utc,
+                    daily_counts=daily_counts,
+                    rows=rows,
+                    blind_artifacts=blind_artifacts,
                 )
 
-                running_cost = round(sum(float(r.get("cost_usd", 0.0)) for r in rows), 6)
+                running_cost = round(sum(float(r["cost_usd"]) for r in rows), 6)
                 if normalized_mode == "live" and max_cost_usd > 0 and running_cost > max_cost_usd:
                     raise RuntimeError(
                         f"Stopped live evaluation: running cost ${running_cost:.4f} exceeded cap ${max_cost_usd:.2f}."
+                    )
+                if normalized_mode == "live" and daily_counts["hydrogen"] >= max_hydrogen_rpd:
+                    raise RuntimeError(
+                        f"Hard stop after {item['id']} ({config_name}): Hydrogen daily limit reached "
+                        f"({daily_counts['hydrogen']}/{max_hydrogen_rpd}). Resume with --resume."
+                    )
+                if normalized_mode == "live" and daily_counts["flash_lite"] >= max_flash_lite_rpd:
+                    raise RuntimeError(
+                        f"Hard stop after {item['id']} ({config_name}): Flash Lite daily limit reached "
+                        f"({daily_counts['flash_lite']}/{max_flash_lite_rpd}). Resume with --resume."
                     )
     finally:
         if rows:
@@ -528,63 +767,70 @@ def run_eval_suite(
                 mode_label=mode_label,
                 timestamp=ts,
                 metadata={
-                    "writer_model": writer_model,
+                    "generator_model": generator_model,
                     "reviewer_model": reviewer_model,
                     "embed_model": embed_model,
                     "sdk_version": sdk_version,
                     "run_date_utc": run_date_utc,
+                    "pipeline_mode": eff_pipeline_mode,
                     "max_output_tokens": base_settings.max_output_tokens,
                     "thinking_level": base_settings.thinking_level,
-                    "web_search_enabled": web_search_enabled,
                 },
             )
             md_path.write_text(summary_md, encoding="utf-8")
             if write_blind_sheet and blind_artifacts:
-                sheet_label = (
-                    "LIVE · web search/grounding DISABLED"
-                    if (normalized_mode == "live" and not web_search_enabled)
-                    else None
-                )
                 generate_blind_rating_sheet(
                     blind_artifacts,
                     sheet_path=blind_sheet_path,
                     key_path=blind_key_path,
-                    header_label=sheet_label,
+                    header_label="MOCK" if normalized_mode == "demo" else "LIVE",
                 )
 
-    if normalized_mode == "live" and write_main_table:
-        with MAIN_LIVE_RESULTS_CSV.open("w", newline="", encoding="utf-8") as fh:
+    if normalized_mode == "live" and write_main_table and rows:
+        main_csv_path.parent.mkdir(parents=True, exist_ok=True)
+        with main_csv_path.open("w", newline="", encoding="utf-8") as fh:
             writer = csv.DictWriter(fh, fieldnames=CSV_FIELDS)
             writer.writeheader()
             writer.writerows(rows)
-        MAIN_LIVE_SUMMARY_MD.write_text(summary_md, encoding="utf-8")
+        main_md_path.write_text(summary_md, encoding="utf-8")
 
     return csv_path, md_path, rows
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Multi-Agent Content Studio evaluation harness.")
+    parser = argparse.ArgumentParser(description="Run Enterprise Architect AI evaluation harness.")
     parser.add_argument("--mode", choices=["demo", "live"], default="demo", help="Execution mode (default: demo).")
-    parser.add_argument("--briefs", type=Path, default=DEFAULT_BRIEFS_PATH, help="Path to briefs.jsonl.")
+    parser.add_argument("--briefs", type=Path, default=DEFAULT_BRIEFS_PATH, help="Path to EA briefs JSONL.")
     parser.add_argument("--limit", type=int, default=None, help="Run only the first N briefs.")
-    parser.add_argument("--brief-ids", type=str, default="", help="Comma-separated brief_ids to run.")
-    parser.add_argument("--estimate-only", action="store_true", help="Print expected + worst-case estimate only.")
+    parser.add_argument("--brief-ids", type=str, default="", help="Comma-separated brief IDs to run.")
+    parser.add_argument("--estimate-only", action="store_true", help="Print live-run call/token/cost/day plan and exit.")
     parser.add_argument("--blind-sheet", action="store_true", help="Generate blind rating_sheet.md + rating_key.json.")
     parser.add_argument("--pace-seconds", type=float, default=None, help="Seconds to wait between live LLM calls.")
     parser.add_argument("--max-cost-usd", type=float, default=0.60, help="Abort live run if cost exceeds cap.")
-    parser.add_argument("--max-hydrogen-calls", type=int, default=18, help="Daily cap on reviewer/Hydrogen calls including retries.")
-    parser.add_argument("--no-web-search", action="store_true", help="Disable web search / Google Search grounding.")
-    parser.add_argument("--configs", type=str, default="", help="Comma-separated configs to run (single_pass,full_loop).")
+    parser.add_argument("--max-flash-lite-rpd", type=int, default=500, help="Daily request cap for Gemini 3.5 Flash Lite.")
+    parser.add_argument("--max-hydrogen-rpd", type=int, default=20, help="Daily request cap for Gemini 4 Hydrogen.")
+    parser.add_argument("--pipeline-mode", choices=["mvp", "full"], default=None, help="Override PIPELINE_MODE.")
+    parser.add_argument("--configs", type=str, default="", help="Comma-separated configs (single_pass,full_pipeline).")
     parser.add_argument("--resume", action="store_true", help="Resume from saved checkpoint without repeating runs.")
-    parser.add_argument("--write-main", action="store_true", help="Update main live table (only in --mode live).")
+    parser.add_argument("--write-main", action="store_true", help="Write main live_results.csv (allowed only in --mode live).")
     args = parser.parse_args()
 
     ids = [b.strip() for b in args.brief_ids.split(",") if b.strip()] or None
     cfg_list = [c.strip() for c in args.configs.split(",") if c.strip()] or None
     briefs = load_briefs(args.briefs, limit=args.limit, brief_ids=ids)
+    settings = StudioSettings()
+    if args.pipeline_mode:
+        settings.pipeline_mode = args.pipeline_mode
+
     if args.estimate_only:
-        est = estimate_live_budget(len(briefs), StudioSettings())
-        print(json.dumps(est, indent=2))
+        plan = estimate_ea_live_plan(
+            len(briefs),
+            settings,
+            max_flash_lite_rpd=args.max_flash_lite_rpd,
+            max_hydrogen_rpd=args.max_hydrogen_rpd,
+            max_cost_usd=args.max_cost_usd,
+        )
+        print(json.dumps(plan, indent=2))
         return
 
     csv_path, md_path, rows = run_eval_suite(
@@ -596,15 +842,14 @@ def main() -> None:
         write_blind_sheet=args.blind_sheet,
         pace_seconds=args.pace_seconds,
         max_cost_usd=args.max_cost_usd,
-        max_hydrogen_calls=args.max_hydrogen_calls,
-        web_search_enabled=not args.no_web_search,
+        max_flash_lite_rpd=args.max_flash_lite_rpd,
+        max_hydrogen_rpd=args.max_hydrogen_rpd,
+        pipeline_mode=args.pipeline_mode,
         configs_to_run=cfg_list,
         resume=args.resume,
     )
-    print(f"Wrote {len(rows)} eval rows to {csv_path}")
-    print(f"Wrote summary to {md_path}")
-    print()
-    print(md_path.read_text(encoding="utf-8"))
+    print(f"Wrote {len(rows)} EA eval rows to {csv_path}")
+    print(f"Wrote EA summary to {md_path}")
 
 
 if __name__ == "__main__":
