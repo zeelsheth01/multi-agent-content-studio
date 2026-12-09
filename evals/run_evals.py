@@ -41,6 +41,17 @@ FREE_TIER_LIMITS: dict[str, dict[str, Any]] = {
     "gemini-4-hydrogen": {"rpm": 5, "rpd": 20, "recommended_pace_s": 13.0},
 }
 
+DEFAULT_SCRIPTED_CHECKLIST_ANSWERS: dict[str, str] = {
+    "industry": "Digital platform operating multi-team core services.",
+    "company_size": "Approximately 120 staff across 2 operating hubs.",
+    "departments_or_operations": "Core operations cover admissions, live online classes, quiz assessments, scheduling, and finance support.",
+    "existing_systems": "Currently using Moodle LMS and manual Google Sheets trackers.",
+    "compliance_or_regulatory": "Must enforce student privacy and minor-data protection audit logging.",
+    "budget_or_constraints": "Constrained budget capped at $5,000/month with a 5-month delivery timeline.",
+    "scale_and_growth": "Handling 8,000 concurrent students with 2x growth expected over 12 months.",
+    "priorities": "Top priorities are uninterrupted weekend exam reliability and low quiz latency.",
+}
+
 CSV_FIELDS = [
     "brief_id",
     "industry",
@@ -63,15 +74,22 @@ CSV_FIELDS = [
     "issues_fixed",
     "diagram_structural_validity_rate",
     "security_checklist_coverage",
+    "needs_verification_count",
     "needs_verification_rate",
+    "questions_asked_count",
+    "scripted_answers_applied",
     "clarifying_question_precision",
     "clarifying_question_recall",
     "completeness_decision_correct",
     "review_score",
     "review_score_label",
+    "review_rounds_used",
     "reviewer_calls",
     "flash_lite_calls",
     "hydrogen_calls",
+    "search_enabled",
+    "grounding_dropped",
+    "schema_truncation_errors",
     "tokens",
     "cost_usd",
     "latency_s",
@@ -131,6 +149,70 @@ def compute_needs_verification_rate(model: ArchitectureModel) -> float:
     return round(flagged / len(elements), 4)
 
 
+def build_scripted_answers_for_questions(
+    questions: list[dict[str, Any]],
+    scripted_answers: dict[str, str] | None = None,
+) -> dict[str, str]:
+    """Build deterministic answers keyed by `question_id` for Checkpoint 1 incomplete-brief runs."""
+    mapping = {**DEFAULT_SCRIPTED_CHECKLIST_ANSWERS, **(scripted_answers or {})}
+    replies: dict[str, str] = {}
+    for q in questions:
+        qid = str(q.get("question_id", "") or "").strip()
+        item_key = str(q.get("checklist_item", "") or "").strip()
+        ans = mapping.get(qid) or mapping.get(item_key)
+        if not ans and item_key:
+            ans = f"Confirmed scripted detail for {item_key}."
+        if qid and ans:
+            replies[qid] = ans
+        elif item_key and ans:
+            replies[item_key] = ans
+    return replies
+
+
+def extract_schema_truncation_events(final_state: dict[str, Any]) -> list[dict[str, str]]:
+    """Collect per-agent JSON schema-validation or truncation errors/retries from final state."""
+    events: list[dict[str, str]] = []
+    all_issues = list(final_state.get("pending_diagram_issues") or [])
+    val_rep = final_state.get("validation_report") or {}
+    if isinstance(val_rep, dict):
+        all_issues.extend(list(val_rep.get("issues") or []))
+
+    seen_keys: set[tuple[str, str, str]] = set()
+    for iss in all_issues:
+        vname = str(iss.get("validator_name", ""))
+        msg = str(iss.get("message", ""))
+        layer = str(iss.get("responsible_layer", "unknown"))
+        lower_m = msg.lower()
+        if vname == "layer_json_generation" or any(
+            kw in lower_m for kw in ("truncat", "invalid json", "non-truncated json", "schema")
+        ):
+            key = (layer, vname or "schema_error", msg[:120])
+            if key not in seen_keys:
+                seen_keys.add(key)
+                events.append({"agent": layer, "type": vname or "schema_error", "detail": msg})
+
+    for t in list(final_state.get("agent_telemetry") or []):
+        retries = int(t.get("retries", 0) or 0)
+        if retries > 0:
+            agent = str(t.get("agent", "unknown"))
+            detail = f"retries={retries}, model={t.get('model', '')}"
+            key = (agent, "llm_retry_or_schema_repair", detail)
+            if key not in seen_keys:
+                seen_keys.add(key)
+                events.append({"agent": agent, "type": "llm_retry_or_schema_repair", "detail": detail})
+
+    for log_line in list(final_state.get("agent_logs") or []):
+        low = str(log_line).lower()
+        if any(kw in low for kw in ("truncat", "invalid json", "failed to produce valid", "schema validation")):
+            prefix = str(log_line).split(":", 1)[0].strip() or "unknown"
+            key = (prefix, "agent_log_warning", str(log_line)[:120])
+            if key not in seen_keys:
+                seen_keys.add(key)
+                events.append({"agent": prefix, "type": "agent_log_warning", "detail": str(log_line)})
+
+    return events
+
+
 def compute_run_metrics(
     *,
     final_state: dict[str, Any],
@@ -162,6 +244,7 @@ def compute_run_metrics(
         issues_fixed = 0
         review_score = 0.0
         review_label = "not_run"
+        review_rounds_used = 0
         reviewer_calls = 0
     else:
         issues_after = len([i for i in val_report.issues if i.severity == "error"])
@@ -170,6 +253,7 @@ def compute_run_metrics(
         issues_fixed = int(repair_summary.get("issues_fixed", max(0, issues_before - issues_after)))
         review_score = float(rev_report.overall_score or 0.0)
         review_label = "model judgment"
+        review_rounds_used = len(final_state.get("review_history") or [])
         reviewer_calls = sum(
             1 + int(t.get("retries", 0))
             for t in telemetry
@@ -181,6 +265,7 @@ def compute_run_metrics(
     expected_missing = list(brief_record.get("expected_missing_checklist_items") or [])
     cq_prec, cq_rec = compute_clarifying_question_pr(predicted_missing, expected_missing)
     comp_correct = bool(orch_plan.get("is_complete", False)) == bool(brief_record.get("complete", False))
+    schema_events = extract_schema_truncation_events(final_state)
 
     rev_models = {m for m in (settings.reviewer_model, settings.gemini_pro_model) if m}
     hydrogen_calls = sum(
@@ -220,15 +305,22 @@ def compute_run_metrics(
         "issues_fixed": issues_fixed,
         "diagram_structural_validity_rate": round(float(val_report.mermaid_validity_rate), 4),
         "security_checklist_coverage": round(float(sec_cov), 4),
+        "needs_verification_count": int(model.needs_verification_count),
         "needs_verification_rate": compute_needs_verification_rate(model),
+        "questions_asked_count": len(clarifying_qs),
+        "scripted_answers_applied": len(final_state.get("user_answers") or {}),
         "clarifying_question_precision": cq_prec,
         "clarifying_question_recall": cq_rec,
         "completeness_decision_correct": comp_correct,
         "review_score": round(review_score, 4),
         "review_score_label": review_label,
+        "review_rounds_used": review_rounds_used,
         "reviewer_calls": reviewer_calls,
         "flash_lite_calls": flash_lite_calls,
         "hydrogen_calls": hydrogen_calls,
+        "search_enabled": bool(settings.enable_web_search),
+        "grounding_dropped": bool(final_state.get("grounding_dropped", False)),
+        "schema_truncation_errors": json.dumps(schema_events) if schema_events else "[]",
         "tokens": int(total_tokens),
         "cost_usd": total_cost,
         "latency_s": round(elapsed_s, 4),
@@ -517,9 +609,10 @@ def run_eval_suite(
     pace_seconds: float | None = None,
     max_cost_usd: float = 0.60,
     max_flash_lite_rpd: int = 500,
-    max_hydrogen_rpd: int = 20,
+    max_hydrogen_rpd: int = 18,
     pipeline_mode: str | None = None,
     configs_to_run: list[str] | None = None,
+    scripted_answers: dict[str, str] | None = None,
     resume: bool = False,
     checkpoint_path: Path | None = None,
     main_csv_path: Path = MAIN_LIVE_RESULTS_CSV,
@@ -590,8 +683,9 @@ def run_eval_suite(
             industry = item["industry"]
             default_pid = next((pid for pid, p in COMPANY_PROFILES.items() if p.industry_id == industry), "apex_ecommerce")
             profile_id = item.get("profile_id") or default_pid
+            brief_configs = configs if configs_to_run else (configs if item.get("complete", True) else ["full_pipeline"])
 
-            for config_name in configs:
+            for config_name in brief_configs:
                 if (item["id"], config_name) in completed_keys:
                     continue
 
@@ -652,38 +746,52 @@ def run_eval_suite(
                 )
 
                 t0 = time.perf_counter()
-                paused = run_ea_orchestration(
-                    brief=item["text"],
-                    industry_id=industry,
-                    profile_id=profile_id,
-                    settings=run_settings,
-                    pipeline_mode=eff_pipeline_mode,  # type: ignore[arg-type]
-                    require_human_checkpoints=True,
-                )
-                asms = (paused.get("architecture_model") or {}).get("assumptions") or []
-                resumed = resume_ea_after_assumptions(
-                    paused,
-                    confirmed_assumption_ids=[a["id"] for a in asms],
-                    settings=run_settings,
-                )
-                if config_name == "single_pass":
-                    final_state = run_ea_layers(
-                        resumed,
+                try:
+                    paused = run_ea_orchestration(
+                        brief=item["text"],
+                        industry_id=industry,
+                        profile_id=profile_id,
                         settings=run_settings,
                         pipeline_mode=eff_pipeline_mode,  # type: ignore[arg-type]
-                        enable_repair_loop=False,
+                        require_human_checkpoints=True,
                     )
-                else:
-                    if normalized_mode == "live" and effective_pace > 0:
-                        # Extra pacing margin before Hydrogen review loop (5 RPM -> >=13s spacing)
-                        time.sleep(max(0.0, 13.0 - effective_pace))
-                    layered = run_ea_layers(
-                        resumed,
+                    asked_questions = list(paused.get("clarifying_questions") or [])
+                    reply_map = (
+                        build_scripted_answers_for_questions(asked_questions, scripted_answers=scripted_answers)
+                        if not item.get("complete", True)
+                        else {}
+                    )
+                    asms = (paused.get("architecture_model") or {}).get("assumptions") or []
+                    resumed = resume_ea_after_assumptions(
+                        paused,
+                        answers=reply_map or None,
+                        confirmed_assumption_ids=[a["id"] for a in asms],
                         settings=run_settings,
-                        pipeline_mode=eff_pipeline_mode,  # type: ignore[arg-type]
-                        enable_repair_loop=True,
                     )
-                    final_state = run_ea_review_loop(layered, settings=run_settings)
+                    if config_name == "single_pass":
+                        final_state = run_ea_layers(
+                            resumed,
+                            settings=run_settings,
+                            pipeline_mode=eff_pipeline_mode,  # type: ignore[arg-type]
+                            enable_repair_loop=False,
+                        )
+                    else:
+                        layered = run_ea_layers(
+                            resumed,
+                            settings=run_settings,
+                            pipeline_mode=eff_pipeline_mode,  # type: ignore[arg-type]
+                            enable_repair_loop=True,
+                        )
+                        final_state = run_ea_review_loop(layered, settings=run_settings)
+                except Exception:
+                    _save_checkpoint(
+                        cp_file,
+                        daily_date=run_date_utc,
+                        daily_counts=daily_counts,
+                        rows=rows,
+                        blind_artifacts=blind_artifacts,
+                    )
+                    raise
                 elapsed = time.perf_counter() - t0
 
                 telemetry = list(final_state.get("agent_telemetry") or [])
@@ -717,6 +825,8 @@ def run_eval_suite(
                     {
                         "brief_id": row["brief_id"],
                         "industry": row["industry"],
+                        "profile_id": row["profile_id"],
+                        "pipeline_mode": row["pipeline_mode"],
                         "config": row["config"],
                         "mode": row["mode"],
                         "review_score": row["review_score"],
@@ -808,7 +918,7 @@ def main() -> None:
     parser.add_argument("--pace-seconds", type=float, default=None, help="Seconds to wait between live LLM calls.")
     parser.add_argument("--max-cost-usd", type=float, default=0.60, help="Abort live run if cost exceeds cap.")
     parser.add_argument("--max-flash-lite-rpd", type=int, default=500, help="Daily request cap for Gemini 3.5 Flash Lite.")
-    parser.add_argument("--max-hydrogen-rpd", type=int, default=20, help="Daily request cap for Gemini 4 Hydrogen.")
+    parser.add_argument("--max-hydrogen-rpd", type=int, default=18, help="Daily request cap for Gemini 4 Hydrogen (safety stop).")
     parser.add_argument("--pipeline-mode", choices=["mvp", "full"], default=None, help="Override PIPELINE_MODE.")
     parser.add_argument("--configs", type=str, default="", help="Comma-separated configs (single_pass,full_pipeline).")
     parser.add_argument("--resume", action="store_true", help="Resume from saved checkpoint without repeating runs.")

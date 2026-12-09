@@ -31,6 +31,7 @@ from evals.run_evals import (
     compute_needs_verification_rate,
     compute_run_metrics,
     estimate_ea_live_plan,
+    extract_schema_truncation_events,
     load_briefs,
     run_eval_suite,
 )
@@ -212,15 +213,117 @@ def test_demo_mode_labels_mock_and_refuses_main_table_and_generates_blind_sheet(
     assert not (res_dir / "live_results.csv").exists()
 
     sheet_text = sheet_path.read_text(encoding="utf-8")
-    assert "single_pass" not in sheet_text
-    assert "full_pipeline" not in sheet_text
-    assert "review_score" not in sheet_text
-    assert "validator_issues" not in sheet_text
+    sheet_lower = sheet_text.lower()
+    for forbidden in (
+        "validator",
+        "score",
+        "single_pass",
+        "full_pipeline",
+        "repair_history",
+        "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
+        "gemini-embedding-001",
+    ):
+        assert forbidden not in sheet_lower, f"Forbidden leak term '{forbidden}' found in blind rating sheet"
+    assert "MOCK" not in sheet_text
     assert "Sample A" in sheet_text and "Sample D" in sheet_text
+    assert "### Executive Overview" in sheet_text
+    assert "### Traceability Matrix" in sheet_text
+    assert "```mermaid" in sheet_text
 
     key_data = json.loads(key_path.read_text(encoding="utf-8"))
     assert len(key_data) == 4
     assert {k["config"] for k in key_data} == {"single_pass", "full_pipeline"}
+
+
+def test_scripted_incomplete_brief_flow_and_schema_truncation_capture_and_18_hydrogen_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import evals.run_evals as eval_mod
+
+    # 1. Scripted incomplete-brief flow alongside 2 complete briefs -> 5 runs total (2*2 + 1)
+    res_dir = tmp_path / "scripted_res"
+    sheet_path = tmp_path / "scripted_sheet.md"
+    key_path = tmp_path / "scripted_key.json"
+    _csv, _md, rows = run_eval_suite(
+        mode="demo",
+        briefs_path=DEFAULT_BRIEFS_PATH,
+        results_dir=res_dir,
+        brief_ids=["hc_01_complete", "ss_01_complete", "inc_04_education"],
+        write_blind_sheet=True,
+        blind_sheet_path=sheet_path,
+        blind_key_path=key_path,
+        checkpoint_path=tmp_path / "scripted_cp.json",
+    )
+    assert len(rows) == 5
+    inc_rows = [r for r in rows if r["brief_id"] == "inc_04_education"]
+    assert len(inc_rows) == 1
+    assert inc_rows[0]["config"] == "full_pipeline"
+    assert inc_rows[0]["questions_asked_count"] == 5
+    assert inc_rows[0]["scripted_answers_applied"] == 5
+
+    # 2. Schema-validation & truncation error capture per agent
+    bad_state = {
+        "architecture_model": ArchitectureModel(company_name="ErrCo", industry="ecommerce").model_dump(),
+        "validation_report": {
+            "stage": "full",
+            "passed": False,
+            "issues": [
+                {
+                    "validator_name": "layer_json_generation",
+                    "severity": "error",
+                    "message": "software_arch failed to produce valid non-truncated JSON after retry: EOF",
+                    "element_ids": ["software_arch"],
+                    "responsible_layer": "software_arch",
+                }
+            ],
+            "requirement_coverage": 0.0,
+            "mermaid_validity_rate": 1.0,
+        },
+        "agent_telemetry": [
+            {"agent": "data_arch", "model": "gemini-3.5-flash-lite", "tokens": 900, "retries": 1, "estimated_cost_usd": 0.001}
+        ],
+        "agent_logs": ["Data Architecture: schema validation repair retry succeeded."],
+    }
+    events = extract_schema_truncation_events(bad_state)
+    agents_flagged = {e["agent"] for e in events}
+    assert "software_arch" in agents_flagged
+    assert "data_arch" in agents_flagged
+
+    # 3. Default 18-call daily Hydrogen cap in run_eval_suite
+    import inspect
+
+    sig = inspect.signature(eval_mod.run_eval_suite)
+    assert sig.parameters["max_hydrogen_rpd"].default == 18
+
+    # Simulate already having used 18 Hydrogen calls today -> hard stop before any new Hydrogen call
+    cp_18 = tmp_path / "cap18.json"
+    from datetime import datetime, timezone
+
+    today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    cp_18.write_text(
+        json.dumps(
+            {
+                "daily_date_utc": today_str,
+                "daily_counts": {"flash_lite": 10, "hydrogen": 18},
+                "rows": [rows[0]],
+                "blind_artifacts": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
+    with pytest.raises(RuntimeError, match="Hydrogen daily cap reached \\(18/18\\)"):
+        run_eval_suite(
+            mode="live",
+            briefs_path=DEFAULT_BRIEFS_PATH,
+            results_dir=tmp_path / "cap18_out",
+            brief_ids=["hc_01_complete"],
+            configs_to_run=["full_pipeline"],
+            pace_seconds=0.0,
+            resume=True,
+            checkpoint_path=cp_18,
+        )
 
 
 def test_human_ratings_csv_template_and_calibration_math_and_below_10_refusal(tmp_path: Path) -> None:

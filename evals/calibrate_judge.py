@@ -7,6 +7,7 @@ import csv
 import json
 import math
 import random
+import re
 import statistics
 import sys
 from datetime import datetime, timezone
@@ -18,6 +19,7 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from studio.config import StudioSettings  # noqa: E402
+from studio.ea.exporter import render_architecture_blueprint_markdown  # noqa: E402
 from studio.ea.schemas import ArchitectureModel  # noqa: E402
 from studio.ea.validators import validate_architecture_model  # noqa: E402
 
@@ -334,6 +336,76 @@ def calibrate_against_human_ratings(
     }
 
 
+_FORBIDDEN_BLIND_RE = re.compile(
+    r"\b(?:validators?|scores?|single_pass|full_pipeline|MOCK|repair_history|"
+    r"gemini-3\.5-flash-lite|gemini-4-hydrogen|gemini-embedding-001|gemini-3\.1-flash-image)\b",
+    re.IGNORECASE,
+)
+
+_STRIP_BLIND_SECTIONS = {
+    "Status Summary",
+    "Architecture Review",
+    "Appendix: Run Telemetry & History",
+}
+
+
+def render_blind_blueprint_body(item: dict[str, Any]) -> str:
+    """Render full Markdown blueprint with zero status/review/repair/model/config leaks."""
+    model = ArchitectureModel.model_validate(item["architecture_model"])
+    blind_state: dict[str, Any] = {
+        "run_id": "blinded",
+        "industry_id": model.industry,
+        "profile_id": item.get("profile_id") or model.industry,
+        "audience_mode": "both",
+        "pipeline_mode": item.get("pipeline_mode") or "full",
+        "architecture_model": model.model_dump(),
+        "open_questions": [],
+        "ready_for_export": True,
+        "checkpoint_stage": "completed",
+        "final_approval_record": {"decision": "approve"},
+    }
+    raw_md, _diags, _val, _rev = render_architecture_blueprint_markdown(
+        blind_state,  # type: ignore[arg-type]
+        audience_mode="both",
+        settings=StudioSettings(demo_mode=True, gemini_api_key=""),
+    )
+
+    kept_lines: list[str] = [
+        f"**Industry:** `{model.industry}` | **Organization:** {model.company_name or 'Synthetic Organization'}",
+        "",
+    ]
+    current_section: str | None = None
+    in_mermaid = False
+    for line in raw_md.splitlines():
+        if line.startswith("```mermaid"):
+            in_mermaid = True
+        elif in_mermaid and line.strip() == "```":
+            in_mermaid = False
+
+        if not in_mermaid and line.startswith("## "):
+            current_section = line[3:].strip()
+            if current_section in _STRIP_BLIND_SECTIONS:
+                continue
+            kept_lines.append("### " + current_section)
+            continue
+
+        if current_section is None:
+            # Drop top watermark banner and run/model metadata lines completely
+            continue
+        if current_section in _STRIP_BLIND_SECTIONS:
+            continue
+        if line.startswith("- **Baseline Security Checklist Coverage:**"):
+            continue
+        if line.startswith("- **Deterministic Requirement Coverage:**"):
+            continue
+
+        if not in_mermaid and line.startswith("### "):
+            line = "#### " + line[4:]
+        kept_lines.append(_FORBIDDEN_BLIND_RE.sub("[redacted]", line))
+
+    return "\n".join(kept_lines).strip()
+
+
 def generate_blind_rating_sheet(
     artifacts: list[dict[str, Any]],
     *,
@@ -342,75 +414,33 @@ def generate_blind_rating_sheet(
     seed: int | None = None,
     header_label: str | None = None,
 ) -> tuple[Path, Path]:
-    """Write randomized blind EA outputs (NO scores, NO validator flags, NO config hints) and separate key."""
+    """Write randomized full blueprints (NO status/review/repair/model/config leaks) + separate key."""
     rng = random.Random(seed)
     shuffled = list(artifacts)
     rng.shuffle(shuffled)
 
-    sheet_title = (
-        f"# Blind Human Architecture Rating Sheet ({header_label})"
-        if header_label
-        else "# Blind Human Architecture Rating Sheet"
-    )
+    del header_label  # Keep rating sheet free of execution-mode hints (MOCK/LIVE)
     sheet_lines = [
-        sheet_title,
+        "# Blind Human Architecture Rating Sheet",
         "",
-        "Rate each blinded sample in `evals/human_ratings.csv` across coherence, tradeoff_rigor, security_depth, clarity, and assumption_completeness (1 to 5).",
-        "No reviewer scores, deterministic validator counts, pass/fail tags, or pipeline configuration hints appear in this document.",
+        "Rate each blinded sample independently in `evals/human_ratings.csv` across coherence, tradeoff_rigor, security_depth, clarity, and assumption_completeness (1 to 5).",
         "",
     ]
     key_records: list[dict[str, Any]] = []
 
     for idx, item in enumerate(shuffled, start=1):
         sample_label = f"Sample {chr(64 + idx) if idx <= 26 else idx}"
-        model = ArchitectureModel.model_validate(item["architecture_model"])
+        blueprint_body = render_blind_blueprint_body(item)
 
         sheet_lines.extend(
             [
                 "---",
                 f"## {sample_label}",
-                f"**Industry:** `{model.industry}` | **Organization:** {model.company_name or 'Synthetic Organization'}",
                 "",
-                "### Requirements",
+                blueprint_body,
+                "",
             ]
         )
-        for req in model.requirements:
-            sheet_lines.append(f"- `{req.id}` ({req.req_type}, {req.source}): {req.text}")
-
-        sheet_lines.extend(["", "### Capabilities & Departments"])
-        for cap in model.capabilities:
-            sheet_lines.append(
-                f"- `{cap.id}` {cap.name} — Dept: {cap.owning_department} (Reqs: {', '.join(cap.requirement_ids) or 'none'})"
-            )
-
-        sheet_lines.extend(["", f"### Application Landscape (Style: {model.recommended_style})"])
-        for tr in model.style_tradeoffs:
-            sheet_lines.append(f"- Trade-off: {tr}")
-        for app in model.applications:
-            sheet_lines.append(f"- `{app.id}` {app.name}: {app.purpose} (Dept: {app.owning_department})")
-
-        sheet_lines.extend(["", "### Data & Infrastructure"])
-        for ent in model.data_entities:
-            sheet_lines.append(
-                f"- Data `{ent.id}` {ent.name} (Owner: {', '.join(ent.effective_owners()) or 'none'}, Sensitivity: {ent.sensitivity_level})"
-            )
-        for inf in model.infrastructure_components:
-            sheet_lines.append(
-                f"- Infra `{inf.id}` {inf.name} ({inf.component_type}) hosts {', '.join(inf.hosted_application_ids) or 'none'} — {inf.resilience_notes}"
-            )
-
-        sheet_lines.extend(["", "### Security Controls & Risks"])
-        for ctrl in model.security_controls:
-            sheet_lines.append(
-                f"- Control `{ctrl.id}` {ctrl.name}: protects {', '.join(ctrl.protects_asset_ids) or 'none'} against {ctrl.threat_addressed}"
-            )
-        for rk in model.risks:
-            sheet_lines.append(f"- Risk `{rk.id}` ({rk.severity}): {rk.description} -> {rk.mitigation}")
-
-        sheet_lines.extend(["", "### Assumptions"])
-        for asm in model.assumptions:
-            sheet_lines.append(f"- `{asm.id}`: {asm.text}")
-        sheet_lines.append("")
 
         key_records.append(
             {
