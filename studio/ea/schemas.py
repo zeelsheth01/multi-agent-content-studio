@@ -610,6 +610,70 @@ class ReviewResult(BaseModel):
     approved: bool = False
 
 
+class CriterionScore(BaseModel):
+    """Single Architecture Review criterion rating citing specific element IDs."""
+
+    score: int = Field(ge=1, le=10)
+    reason: str = Field(min_length=1)
+    cited_ids: list[str] = Field(default_factory=list)
+
+
+class ArchReviewIssue(BaseModel):
+    """Actionable review finding routed to a responsible layer."""
+
+    severity: Literal["error", "warning"] = "error"
+    responsible_layer: ResponsibleLayer
+    element_ids: list[str] = Field(default_factory=list)
+    instruction: str = Field(min_length=1)
+
+
+class ArchReviewLLMOutput(BaseModel):
+    """Structured output emitted by `REVIEWER_MODEL` (LLM overall ignored by code)."""
+
+    cross_layer_coherence: CriterionScore
+    tradeoff_rigor: CriterionScore
+    security_and_risk_depth: CriterionScore
+    clarity_for_audience: CriterionScore
+    assumptions_completeness: CriterionScore
+    issues: list[ArchReviewIssue] = Field(default_factory=list)
+    llm_overall_score: int | None = None
+    demo_mode_label: str = ""
+
+
+class ArchReviewReport(BaseModel):
+    """Code-verified review report; overall score computed strictly from sub-scores."""
+
+    judgment_label: str = "model judgment, not validation"
+    model_used: str = ""
+    same_model_review: bool = False
+    same_model_notice: str = ""
+    overall_score: float = 0.0
+    sub_scores: dict[str, CriterionScore] = Field(default_factory=dict)
+    issues: list[ArchReviewIssue] = Field(default_factory=list)
+    dropped_issue_count: int = 0
+    review_quality_flags: list[str] = Field(default_factory=list)
+    validation_passed: bool = False
+    gate_passed: bool = False
+    demo_mode_label: str = ""
+
+
+class ReviewRoundTelemetry(BaseModel):
+    """Per-round telemetry recorded by the Architecture Review revision loop."""
+
+    round_number: int
+    overall_score: float = 0.0
+    issues_before: int = 0
+    issues_after: int = 0
+    dropped_nonexistent_ids: int = 0
+    layers_repaired: list[str] = Field(default_factory=list)
+    calls: int = 0
+    tokens: int = 0
+    cost_usd: float = 0.0
+    latency_ms: float = 0.0
+    reviewer_model: str = ""
+    gate_passed: bool = False
+
+
 class ArchitectState(TypedDict, total=False):
     """Shared LangGraph state for Enterprise Architect AI runs."""
 
@@ -634,7 +698,12 @@ class ArchitectState(TypedDict, total=False):
     validation_round: int
     max_revisions: int
     revision_round: int
+    max_review_rounds: int
+    review_round: int
+    max_reviewer_calls_per_run: int
+    reviewer_calls_used: int
     pass_threshold: int
+    review_threshold: int
     token_budget: int
     tokens_used: int
     score_history: list[int]
@@ -649,5 +718,10 @@ class ArchitectState(TypedDict, total=False):
     cost_usd: float
     max_cost_usd: float
     review_result: dict[str, Any]
+    review_history: list[dict[str, Any]]
+    same_model_review: bool
+    change_request_rounds_used: int
+    open_issues_banner: bool
+    final_approval_record: dict[str, Any]
     exporter_output: dict[str, Any]
     ready_for_export: bool

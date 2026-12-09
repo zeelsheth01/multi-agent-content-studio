@@ -8,6 +8,7 @@ from studio.ea.diagrams import (
     sanitize_mermaid_label,
 )
 from studio.ea.repair import UPSTREAM_REPAIR_ORDER, apply_layer_patch, validation_repair_loop_node
+from studio.ea.review import architecture_review_node, resolve_ea_final_checkpoint, review_revision_loop_node
 from studio.ea.schemas import (
     ArchitectState,
     ArchitectureModel,
@@ -40,17 +41,24 @@ from studio.ea.validators import (
 )
 
 __all__ = [
+    "ArchReviewIssue",
+    "ArchReviewLLMOutput",
+    "ArchReviewReport",
     "ArchitectState",
     "ArchitectureModel",
     "Application",
     "Assumption",
     "AudienceMode",
     "Capability",
+    "CriterionScore",
     "DataEntity",
     "EAElementBase",
     "InfrastructureComponent",
     "Integration",
+    "LayerPatchOutput",
     "MermaidCheckResult",
+    "PatchField",
+    "PatchOperation",
     "PipelineMode",
     "Process",
     "RepairRoundTelemetry",
@@ -58,6 +66,7 @@ __all__ = [
     "Requirement",
     "ResponsibleLayer",
     "ReviewResult",
+    "ReviewRoundTelemetry",
     "Risk",
     "SecurityControl",
     "TraceabilityRow",
@@ -65,13 +74,16 @@ __all__ = [
     "ValidationIssue",
     "ValidationReport",
     "apply_layer_patch",
+    "architecture_review_node",
     "build_traceability_matrix",
     "compute_security_checklist_coverage",
     "load_security_checklist",
     "render_deployment_diagram",
     "render_er_diagram",
     "render_process_flowchart",
+    "resolve_ea_final_checkpoint",
     "resolve_mermaid_with_repair",
+    "review_revision_loop_node",
     "sanitize_mermaid_label",
     "validate_architecture_model",
     "validate_mermaid_structure",

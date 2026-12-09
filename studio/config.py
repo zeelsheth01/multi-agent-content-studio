@@ -96,14 +96,24 @@ class StudioSettings:
     security_arch_max_output_tokens: int = field(
         default_factory=lambda: int(os.getenv("SECURITY_ARCH_MAX_OUTPUT_TOKENS", "1280"))
     )
+    arch_review_max_output_tokens: int = field(
+        default_factory=lambda: int(os.getenv("ARCH_REVIEW_MAX_OUTPUT_TOKENS", "1024"))
+    )
     layer_max_items: int = field(default_factory=lambda: int(os.getenv("LAYER_MAX_ITEMS", "8")))
     pipeline_mode: str = field(default_factory=lambda: os.getenv("PIPELINE_MODE", "full").strip().lower())
     max_processes: int = field(default_factory=lambda: int(os.getenv("MAX_PROCESSES", "5")))
     thinking_level: str = field(default_factory=lambda: os.getenv("THINKING_LEVEL", "LOW").strip().upper())
     tavily_api_key: str = field(default_factory=lambda: os.getenv("TAVILY_API_KEY", "").strip())
     max_revision_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVISION_ROUNDS", "3")))
+    max_review_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_REVIEW_ROUNDS", "1")))
+    max_reviewer_calls_per_run: int = field(
+        default_factory=lambda: int(os.getenv("MAX_REVIEWER_CALLS_PER_RUN", "3"))
+    )
     max_validation_rounds: int = field(default_factory=lambda: int(os.getenv("MAX_VALIDATION_ROUNDS", "2")))
     review_pass_threshold: int = field(default_factory=lambda: int(os.getenv("REVIEW_PASS_THRESHOLD", "8")))
+    review_threshold: int = field(
+        default_factory=lambda: int(os.getenv("REVIEW_THRESHOLD", os.getenv("REVIEW_PASS_THRESHOLD", "8")))
+    )
     min_traceable_fact_ratio: float = field(default_factory=lambda: float(os.getenv("MIN_TRACEABLE_FACT_RATIO", "0.80")))
     min_requirement_coverage: float = field(default_factory=lambda: float(os.getenv("MIN_REQUIREMENT_COVERAGE", "1.0")))
     token_budget: int = field(default_factory=lambda: int(os.getenv("DEFAULT_TOKEN_BUDGET", "120000")))

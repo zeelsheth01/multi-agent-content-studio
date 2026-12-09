@@ -31,6 +31,7 @@ from studio.ea.agents import (
     validate_business_process_node,
 )
 from studio.ea.repair import validation_repair_loop_node
+from studio.ea.review import resolve_ea_final_checkpoint, review_revision_loop_node
 from studio.ea.schemas import ArchitectState, ArchitectureModel, AudienceMode, PipelineMode
 from studio.ea.templates import IndustryId
 from studio.llm.client import StudioLLMClient
@@ -308,7 +309,12 @@ def create_ea_initial_state(
         validation_round=0,
         max_revisions=settings.max_revision_rounds,
         revision_round=0,
+        max_review_rounds=settings.max_review_rounds,
+        review_round=0,
+        max_reviewer_calls_per_run=settings.max_reviewer_calls_per_run,
+        reviewer_calls_used=0,
         pass_threshold=settings.review_pass_threshold,
+        review_threshold=settings.review_threshold,
         token_budget=settings.token_budget,
         tokens_used=0,
         score_history=[],
@@ -317,6 +323,11 @@ def create_ea_initial_state(
         pending_diagram_issues=[],
         repair_history=[],
         repair_summary={},
+        review_history=[],
+        same_model_review=False,
+        change_request_rounds_used=0,
+        open_issues_banner=False,
+        final_approval_record={},
         cost_usd=0.0,
         max_cost_usd=settings.max_cost_usd,
         ready_for_export=False,
@@ -644,3 +655,36 @@ def run_ea_validation_and_repair(
     working.update(delta)  # type: ignore[typeddict-item]
     _persist_ea_run_telemetry(working, settings, time.perf_counter() - t0)
     return working
+
+
+def run_ea_review_loop(
+    state: ArchitectState,
+    *,
+    settings: StudioSettings,
+    llm_client: StudioLLMClient | None = None,
+) -> ArchitectState:
+    """Execute Architecture Review agent + bounded revision/repair loop + validator gate (Milestone 5)."""
+    t0 = time.perf_counter()
+    llm = llm_client or StudioLLMClient(settings)
+    working: ArchitectState = dict(state)  # type: ignore[assignment]
+    updated = review_revision_loop_node(working, llm, settings)
+    _persist_ea_run_telemetry(updated, settings, time.perf_counter() - t0)
+    return updated
+
+
+__all__ = [
+    "build_ea_graph",
+    "build_studio_graph",
+    "create_ea_initial_state",
+    "create_initial_state",
+    "resolve_ea_final_checkpoint",
+    "resume_ea_after_assumptions",
+    "run_core_ideation",
+    "run_core_production",
+    "run_ea_business_and_process",
+    "run_ea_layers",
+    "run_ea_orchestration",
+    "run_ea_review_loop",
+    "run_ea_validation_and_repair",
+    "should_revise",
+]

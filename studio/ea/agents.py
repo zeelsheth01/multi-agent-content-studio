@@ -16,6 +16,7 @@ from studio.ea.diagrams import (
     render_er_diagram,
     resolve_mermaid_with_repair,
 )
+from studio.ea.review import architecture_review_node, resolve_ea_final_checkpoint, review_revision_loop_node
 from studio.ea.schemas import (
     Application,
     ArchitectState,
@@ -982,3 +983,19 @@ def validate_architecture_stage_node(state: ArchitectState) -> dict[str, Any]:
             f"issues={len(report.issues)}; validation report ready.",
         ),
     }
+
+
+__all__ = [
+    "architecture_review_node",
+    "business_architecture_node",
+    "business_process_node",
+    "cloud_infra_node",
+    "data_architecture_node",
+    "orchestrator_node",
+    "resolve_ea_final_checkpoint",
+    "review_revision_loop_node",
+    "security_architecture_node",
+    "software_architecture_node",
+    "validate_architecture_stage_node",
+    "validate_business_process_node",
+]
